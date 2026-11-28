@@ -1,10 +1,7 @@
-# PWA Control Center (v7)
+# PWA Control Center (v8)
 
-Dashboard installabile come PWA per monitorare le versioni e avviare rapidamente tutte le tue applicazioni web pubblicate su GitHub Pages.
+Dashboard installabile per controllare le versioni e avviare tutte le tue PWA pubblicate su GitHub Pages.
 
-## Installazione su GitHub Pages
-1. Estrai tutti i file di questo archivio (`index.html`, `manifest.json`, `sw.js`, `icon.svg`, `README.md`).
-2. Caricali nella root della tua repository GitHub.
-3. Vai su **Settings -> Pages** e attiva la pubblicazione dal branch `main`.
-4. Apri l'URL `https://<tuo-username>.github.io/<nome-repo>/` dal browser.
-5. Inserisci il tuo **Username GitHub** (e un eventuale **Personal Access Token** con permesso `repo` se hai repository private).
+## Novità v8
+- Lettura diretta dei file `version.json`, `manifest.webmanifest`, `manifest.json`, `package.json`, `sw.js` e `index.html` tramite le API GitHub (`Accept: application/vnd.github.raw+json`), superando i blocchi CORS e leggendo la versione anche dalle repository private.
+- Pulsante **Avvia App** sempre disponibile con svuotamento cache automatico.
