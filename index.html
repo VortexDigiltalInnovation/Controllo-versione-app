@@ -3,169 +3,64 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PWA Control Center v20</title>
+<title>PWA Control Center v26</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="theme-color" content="#0f172a">
-<style>
-:root{--bg:#0f172a;--card:#1e293b;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--border:#334155}
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:1rem}.container{max-width:1200px;margin:0 auto}
-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;padding-bottom:1rem;margin-bottom:1.25rem;border-bottom:1px solid var(--border)}
-h1{margin:0;font-size:1.4rem;display:flex;align-items:center;gap:.5rem}.v-tag{font-size:.75rem;background:#334155;color:var(--accent);padding:.15rem .5rem;border-radius:999px}
-.controls{display:flex;flex-wrap:wrap;gap:.5rem;width:100%}@media(min-width:768px){.controls{width:auto}}
-input,select{background:var(--card);border:1px solid var(--border);color:var(--text);padding:.55rem .75rem;border-radius:8px;font-size:.9rem;flex:1;min-width:140px}
-button{background:var(--accent);color:#0f172a;border:none;padding:.55rem 1rem;border-radius:8px;font-weight:700;cursor:pointer;font-size:.9rem;white-space:nowrap}button:hover{opacity:.9}
-button.secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}button.danger{background:#7f1d1d;color:#fecaca}
-.toolbar{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:1.25rem;align-items:center}.search-box{flex:1;min-width:220px}.stats{font-size:.85rem;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:1rem}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;display:flex;flex-direction:column;justify-content:space-between;gap:.85rem}
-.card-title{margin:0;font-size:1.2rem;font-weight:700}.card-title a{color:var(--accent);text-decoration:none}
-.badges{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}.badge{padding:.25rem .6rem;border-radius:6px;font-size:.8rem;font-weight:700;display:inline-flex;align-items:center;gap:.3rem}
-.badge-ver{background:#0284c7;color:#fff}.badge-manual{background:#7c3aed;color:#fff}.badge-fallback{background:#334155;color:#cbd5e1}.badge-src{background:#0f172a;color:var(--muted);border:1px solid var(--border);font-weight:500}
-.badge-pub{background:#065f46;color:#34d399}.badge-priv{background:#78350f;color:#fbbf24}.meta{font-size:.85rem;color:var(--muted);margin:0}
-.commit-box{background:#0f172a;border-left:3px solid var(--accent);padding:.5rem .75rem;border-radius:6px;font-size:.82rem;color:#e2e8f0;word-break:break-word}
-.actions{display:flex;gap:.5rem;padding-top:.75rem;border-top:1px solid var(--border);flex-wrap:wrap}
-.btn-launch{flex:2;background:var(--accent);color:#0f172a;text-decoration:none;text-align:center;padding:.55rem;border-radius:8px;font-weight:700;font-size:.9rem}
-.btn-code{flex:1;background:#334155;color:var(--text);text-decoration:none;text-align:center;padding:.55rem;border-radius:8px;font-weight:600;font-size:.85rem}
-.btn-diag{background:#0f172a;color:var(--muted);border:1px solid var(--border);padding:.55rem .7rem;border-radius:8px;cursor:pointer;font-size:.85rem}
-.diag-panel{display:none;background:#090d16;border:1px solid var(--border);border-radius:8px;padding:.75rem;font-family:monospace;font-size:.75rem;color:#94a3b8;white-space:pre-wrap;word-break:break-all}
-.alert{background:#7f1d1d;color:#fecaca;padding:.85rem 1rem;border-radius:8px;margin-bottom:1rem;display:none;font-size:.9rem}
-.notice{background:#1e3a8a;color:#bfdbfe;padding:.75rem 1rem;border-radius:8px;margin-bottom:1rem;font-size:.85rem}
-.ver-input{max-width:110px}
-</style>
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <div class="container">
 <header>
-<h1>🚀 PWA Control Center <span class="v-tag">v20.0</span></h1>
+<h1><img src="./icon.svg" alt="" class="logo"><span class="ttl">PWA Control Center</span><span class="v-tag" id="appVer">v26</span></h1>
 <div class="controls">
 <input type="text" id="userInput" placeholder="Username oppure organizzazione GitHub">
 <select id="accountType"><option value="auto">Rileva automaticamente</option><option value="user">Utente</option><option value="org">Organizzazione</option></select>
 <input type="password" id="tokenInput" placeholder="Token GitHub">
 <button onclick="saveAndReload()">Salva</button>
 <button class="secondary" onclick="loadAll()">↻ Aggiorna</button>
+<button class="secondary" onclick="hardReset()">🧹 Pulisci cache</button>
 <button class="danger" onclick="clearToken()">Rimuovi token</button>
 </div>
 </header>
 <div id="alertBox" class="alert"></div>
-<div class="notice">v20: rilevamento rafforzato per VortexHub e Vortex Study. Puoi anche impostare una versione manuale: verrà salvata solo nel tuo browser e avrà priorità.</div>
+<div id="offlineBar" class="notice" style="display:none;background:#78350f;color:#fde68a"></div>
+<div id="noticeBox" class="notice">v26: loghi delle app (automatici o tuoi 🖼️) e caricamento di un tuo ZIP nella repository (⬆️).</div>
 <div class="toolbar">
-<input type="text" id="searchInput" class="search-box" placeholder="🔍 Filtra app per nome..." oninput="filterCards()">
-<label style="display:flex;align-items:center;gap:.4rem;font-size:.85rem"><input type="checkbox" id="onlyPages" checked> Solo app pubblicate</label>
+<input type="text" id="searchInput" class="search-box" placeholder="🔍 Filtra app per nome..." oninput="applyView()">
+<select id="sortSel" onchange="applyView()"><option value="updated">Ordina: ultimo aggiornamento</option><option value="name">Ordina: nome</option><option value="problem">Ordina: problemi prima</option></select>
+<label class="chk"><input type="checkbox" id="onlyPages" checked onchange="applyView()"> Solo pubblicate</label>
+<label class="chk"><input type="checkbox" id="onlyProblems" onchange="applyView()"> Solo con problemi</label>
+<label class="chk"><input type="checkbox" id="onlyFav" onchange="applyView()"> Solo preferiti</label>
+<div class="stats" id="rateInfo" title=""></div>
 <div class="stats" id="statsLabel">In attesa...</div>
+</div>
+<input type="file" id="logoFile" accept="image/*" style="display:none" onchange="onLogoChosen(this)">
+<input type="file" id="upFile" accept=".zip,application/zip" style="display:none" onchange="onZipChosen(this)">
+<dialog id="upDlg" aria-labelledby="upTitle">
+<h2 id="upTitle" style="margin-top:0;font-size:1.1rem">Carica ZIP</h2>
+<p class="meta" id="upInfo"></p>
+<label class="chk" id="upStripLbl" style="margin:.6rem 0"><input type="checkbox" id="upStrip" onchange="renderUpPreview()"> Rimuovi la cartella radice «<span id="upStripName"></span>»</label>
+<input type="text" id="upDir" placeholder="Cartella di destinazione (vuoto = radice)" oninput="renderUpPreview()" style="width:100%;margin-bottom:.5rem">
+<input type="text" id="upMsg" placeholder="Messaggio del commit" style="width:100%;margin-bottom:.5rem">
+<p class="meta" id="upCount"></p>
+<pre id="upList" class="diag-panel" style="display:block;max-height:180px;overflow:auto"></pre>
+<p class="meta">⚠️ I file con lo stesso percorso vengono sovrascritti. Nessun file esistente viene eliminato. Serve un token con scrittura Contents.</p>
+<p class="meta" id="upProg" aria-live="polite"></p>
+<div style="display:flex;gap:.5rem;justify-content:flex-end"><button class="secondary" onclick="closeUp()">Annulla</button><button id="upGo" onclick="runUpload()">⬆️ Pubblica</button></div>
+</dialog>
+<div class="toolbar2">
+<button class="secondary" onclick="selectVisible()">☑️ Seleziona visibili</button>
+<button class="secondary" id="bulkZipBtn" onclick="exportSelected()" disabled>📦 ZIP selezionate (0)</button>
+<button class="secondary" onclick="exportBackup()">💾 Backup impostazioni</button>
+<button class="secondary" onclick="document.getElementById('restoreFile').click()">📥 Ripristina backup</button>
+<input type="file" id="restoreFile" accept="application/json,.json" style="display:none" onchange="importBackup(this)">
+<button class="secondary" onclick="toggleBig()" aria-label="Testo più grande">A+</button>
 </div>
 <div class="grid" id="grid"></div>
 </div>
-<script>
-if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(r=>r.update());}
-const userEl=document.getElementById('userInput'),typeEl=document.getElementById('accountType'),tokenEl=document.getElementById('tokenInput'),gridEl=document.getElementById('grid'),alertEl=document.getElementById('alertBox'),statsEl=document.getElementById('statsLabel'),onlyPagesEl=document.getElementById('onlyPages');
-userEl.value=localStorage.getItem('pwa_gh_user')||'';
-tokenEl.value=sessionStorage.getItem('pwa_gh_token')||'';
-typeEl.value=localStorage.getItem('pwa_gh_type')||'auto';
-let isLoading=false;
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function saveAndReload(){localStorage.setItem('pwa_gh_user',userEl.value.trim());localStorage.setItem('pwa_gh_type',typeEl.value);if(tokenEl.value.trim())sessionStorage.setItem('pwa_gh_token',tokenEl.value.trim());loadAll();}
-function clearToken(){sessionStorage.removeItem('pwa_gh_token');tokenEl.value='';loadAll();}
-function headers(raw=false){const h={Accept:'application/vnd.github+json'};const t=tokenEl.value.trim();if(t)h.Authorization=`Bearer ${t}`;if(raw)h.Accept='application/vnd.github.raw+json';return h;}
-async function api(url){const res=await fetch(url,{headers:headers(),cache:'no-store'});if(res.status===403||res.status===429){const reset=res.headers.get('x-ratelimit-reset');throw new Error(reset?`Rate limit GitHub. Riprova alle ${new Date(reset*1000).toLocaleTimeString('it-IT')}`:'Rate limit GitHub o permessi token insufficienti.');}if(!res.ok){let m=`HTTP ${res.status}`;try{const j=await res.json();if(j.message)m+=`: ${j.message}`}catch{};throw new Error(m);}return res.json();}
-async function raw(url){try{const r=await fetch(url,{headers:headers(true),cache:'no-store'});return r.ok?await r.text():null;}catch{return null;}}
-async function live(url){try{const s=url.includes('?')?'&':'?';const r=await fetch(`${url}${s}nocache=${Date.now()}`,{cache:'no-store'});return r.ok?await r.text():null;}catch{return null;}}
-function extractNumeric(v){
-if(!v)return null;
-const s=String(v);
-let m=s.match(/v?(\d+(?:[._-]\d+)+)/i);
-if(!m)m=s.match(/v?(\d+(?:\.\d+){0,3})/i);
-if(!m)return null;
-return m[1].replace(/[-_]/g,'.');}
-function norm(v){if(!v)return null;const n=extractNumeric(v);return n?`v${n}`:null;}
-function fromJson(t){try{const o=JSON.parse(t);for(const k of ['version','appVersion','APP_VERSION','ver','tag_name']){if(o[k]){const n=norm(o[k]);if(n)return n;}}}catch{}return null;}
-function fromText(t){
-if(!t)return null;
-const direct=[
-/APP_VERSION\s*=\s*['"]([^'"]+)['"]/i,
-/VS_VERSION\s*=\s*['"]([^'"]+)['"]/i,
-/window\.AlgorShell\.version\s*=\s*['"]([^'"]+)['"]/i,
-/(?:const|let|var)\s+VERSION\s*=\s*['"]([^'"]+)['"]/i,
-/"(?:APP_VERSION|appVersion|version)"\s*:\s*["']([^"']+)["']/i];
-for(const rx of direct){const m=t.match(rx);if(m){const n=norm(m[1]);if(n)return n;}}
-const generic=t.match(/\b(?:versione|version)\s*[:=]?\s*['"]?v?(\d+(?:\.\d+){1,3})\b/i);
-if(generic)return norm(generic[1]);
-return null;}
-function fromName(n){const m=String(n).match(/[-_\s]v?(\d+(?:[._-]\d+)+)/i);return m?norm(m[1]):null;}
-async function detectVersion(owner,repo,defaultBranch,liveUrl,commitSha,logs){
-const manual=localStorage.getItem(`pwa_ver_${owner}/${repo}`);
-if(manual){logs.push(`[MANUALE] Versione impostata: ${manual}`);return{version:manual,source:'impostazione manuale'};}
-const base=liveUrl.endsWith('/')?liveUrl:`${liveUrl}/`;
-const liveFiles=['index.html','sw.js','check.js','version.json','manifest.webmanifest','manifest.json','app.js','config.js',''];
-for(const f of liveFiles){
-const label=f||'index.html';
-const t=await live(base+f);
-if(t){logs.push(`[LIVE] Letto ${label}`);const v=(f.endsWith('.json')||f.endsWith('.webmanifest'))?fromJson(t):fromText(t);if(v){logs.push(`[LIVE] Versione trovata: ${v}`);return{version:v,source:`live/${label}`};}}}
-try{const rel=await api(`https://api.github.com/repos/${owner}/${repo}/releases/latest`);const v=norm(rel.tag_name);if(v){logs.push(`[API] Release: ${v}`);return{version:v,source:'GitHub Release'};}}catch(e){logs.push(`[API] Release: ${e.message}`);}
-const branches=[...new Set([defaultBranch,'main','master','gh-pages'].filter(Boolean))];
-for(const branch of branches){
-try{
-const tree=await api(`https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
-const files=(tree.tree||[]).filter(x=>x.type==='blob'&&/\.(html|js|json|webmanifest)$/i.test(x.path));
-logs.push(`[API:${branch}] Tree: ${files.length} file di codice`);
-const priority=p=>{const n=p.toLowerCase();let s=0;if(/(^|\/)index\.html$/.test(n))s+=100;if(/(^|\/)(sw|check|version|config|app|core|shell|main)\.js$/.test(n))s+=80;if(/version/i.test(n))s+=60;if(n.split('/').length<=3)s+=20;if(/module|lib|vendor|node_modules|dist|assets|icons/i.test(n))s-=30;return s;};
-const candidates=files.map(f=>({path:f.path,s:priority(f.path)})).sort((a,b)=>b.s-a.s).slice(0,25);
-for(const item of candidates){
-const t=await raw(`https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(item.path).replace(/%2F/g,'/')}?ref=${branch}`);
-const v=(item.path.endsWith('.json')||item.path.endsWith('.webmanifest'))?fromJson(t):fromText(t);
-if(v){logs.push(`[API:${branch}] Versione trovata in ${item.path}: ${v}`);return{version:v,source:item.path};}}
-const named=files.find(f=>fromName(f.path));
-if(named){const v=fromName(named.path);if(v){logs.push(`[API:${branch}] Versione dal nome file ${named.path}: ${v}`);return{version:v,source:named.path};}}
-}catch(e){logs.push(`[API:${branch}] ${e.message}`);}}
-return{version:`build-${String(commitSha).slice(0,7)}`,source:'ultimo commit'};}
-function toggleDiag(id){const el=document.getElementById(`diag-${id}`);if(el)el.style.display=el.style.display==='block'?'none':'block';}
-function filterCards(){const q=document.getElementById('searchInput').value.toLowerCase().trim();document.querySelectorAll('.card').forEach(c=>{const ok=(!q||(c.dataset.name||'').includes(q))&&(!onlyPagesEl.checked||c.dataset.pages==='1');c.style.display=ok?'flex':'none';});}
-function setManual(owner,repo,inputId){
-const v=document.getElementById(inputId).value.trim();
-const key=`pwa_ver_${owner}/${repo}`;
-if(v){const n=norm(v)||v;localStorage.setItem(key,n);}else{localStorage.removeItem(key);}
-loadAll();}
-async function listRepos(account,type){
-const kinds=type==='org'?['orgs']:type==='user'?['users']:['users','orgs'];
-for(const kind of kinds){try{let repos=[];for(let p=1;p<=5;p++){const more=await api(`https://api.github.com/${kind}/${encodeURIComponent(account)}/repos?per_page=100&sort=updated&type=all&page=${p}`);if(!Array.isArray(more)||!more.length)break;repos=repos.concat(more);if(more.length<100)break;}return repos;}catch(e){if(kind===kinds[kinds.length-1])throw e;}}
-return [];}
-async function buildCard(repo){
-const owner=repo.owner.login;
-const logs=[`Repo: ${owner}/${repo.name}`,`Visibilità: ${repo.private?'privata':'pubblica'}`,`has_pages: ${repo.has_pages}`,`Branch: ${repo.default_branch}`];
-let liveUrl=repo.homepage&&repo.homepage.startsWith('http')?repo.homepage:null;
-let pagesStatus=repo.has_pages?'GitHub Pages attivo':'Pages non rilevato';
-if(!liveUrl){try{const p=await api(`https://api.github.com/repos/${owner}/${repo.name}/pages`);if(p&&p.html_url){liveUrl=p.html_url;pagesStatus='GitHub Pages attivo';logs.push(`[Pages API] URL: ${liveUrl}`);if(p.cname)logs.push(`[Pages API] Custom domain: ${p.cname}`);}}catch(e){pagesStatus=`Pages non disponibile: ${e.message}`;logs.push(`[Pages API] ${e.message}`);}}
-if(!liveUrl)liveUrl=`https://${owner}.github.io/${repo.name}/`;
-logs.push(`URL presunto: ${liveUrl}`);
-let commitDate='N/D',commitMsg='Nessun messaggio disponibile',commitSha='0000000';
-try{const c=await api(`https://api.github.com/repos/${owner}/${repo.name}/commits?per_page=1`);if(c&&c.length){commitDate=new Date(c[0].commit.author.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});commitMsg=c[0].commit.message;commitSha=c[0].sha;}}catch(e){logs.push(`Commit: ${e.message}`);}
-const info=await detectVersion(owner,repo.name,repo.default_branch,liveUrl,commitSha,logs);
-const manual=info.source==='impostazione manuale';
-const fallback=info.source==='ultimo commit';
-const launchHref=`${liveUrl}${liveUrl.includes('?')?'&':'?'}nocache=${Date.now()}`;
-const id=Number(repo.id)||0;const isPages=repo.has_pages||pagesStatus==='GitHub Pages attivo';
-const badge=manual?'badge-manual':fallback?'badge-fallback':'badge-ver';
-const card=document.createElement('div');card.className='card';card.dataset.name=repo.name.toLowerCase();card.dataset.pages=isPages?'1':'0';
-card.innerHTML=`<div><h2 class="card-title"><a href="${esc(repo.html_url)}" target="_blank" rel="noopener">${esc(repo.name)} ↗</a></h2>
-<div class="badges" style="margin-top:.65rem"><span class="badge ${badge}">🏷️ ${esc(info.version)}</span><span class="badge badge-src">da ${esc(info.source)}</span><span class="badge ${repo.private?'badge-priv':'badge-pub'}">${repo.private?'🔒 Privata':'🌐 Pubblica'}</span></div>
-<p class="meta" style="margin-top:.75rem">${esc(pagesStatus)}</p><p class="meta">📅 Aggiornato: <strong>${esc(commitDate)}</strong></p><div class="commit-box" style="margin-top:.65rem">${esc(commitMsg)}</div></div>
-<div><div class="actions">${isPages?`<a href="${esc(launchHref)}" target="_blank" rel="noopener" class="btn-launch">🚀 Avvia App</a>`:''}<a href="${esc(repo.html_url)}" target="_blank" rel="noopener" class="btn-code">Codice</a><button class="btn-diag" onclick="toggleDiag(${id})">🔍</button></div>
-<div style="display:flex;gap:.4rem;margin-top:.5rem"><input class="ver-input" id="ver-${id}" placeholder="es. 2.25.4" value="${manual?esc(info.version):''}"><button class="secondary" onclick="setManual('${esc(owner)}','${esc(repo.name)}','ver-${id}')">Salva versione</button></div>
-<div class="diag-panel" id="diag-${id}" style="margin-top:.6rem">${esc(logs.join('\n'))}</div></div>`;
-return card;}
-async function loadAll(){
-if(isLoading)return;const account=userEl.value.trim();if(!account){statsEl.textContent='Inserisci username oppure organizzazione GitHub.';return;}
-isLoading=true;alertEl.style.display='none';gridEl.innerHTML='';statsEl.textContent='Scansione repository in corso...';
-try{const repos=await listRepos(account,typeEl.value);const seen=new Set();const unique=repos.filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true;});
-statsEl.textContent=`${unique.length} repository accessibili. Analisi...`;
-if(!unique.length){gridEl.innerHTML='<p style="color:#94a3b8">Nessuna repository accessibile.</p>';return;}
-let done=0;const queue=[...unique];
-async function worker(){while(queue.length){const r=queue.shift();try{gridEl.appendChild(await buildCard(r));}catch(e){console.error(e);}done++;statsEl.textContent=`${done}/${unique.length} repository analizzate`;}}
-await Promise.all([worker(),worker(),worker(),worker(),worker(),worker(),worker(),worker()]);
-statsEl.textContent=`${unique.length} repository caricate`;
-}catch(err){alertEl.textContent=`Errore GitHub: ${err.message}`;alertEl.style.display='block';statsEl.textContent='Errore caricamento';}
-finally{isLoading=false;}}
-if(userEl.value)loadAll();
-</script>
+<script src="./utils.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>

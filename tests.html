@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test PWA Control Center</title>
+<style>body{font-family:system-ui;background:#0f172a;color:#f8fafc;padding:1rem}li{margin:.3rem 0}.ok{color:#34d399}.ko{color:#f87171}</style></head><body>
+<h1>Test automatici</h1><p id="sum"></p><ul id="out"></ul>
+<script src="./utils.js"></script><script src="./tests.js"></script>
+<script>runTests().then(r=>{const ok=r.filter(x=>x.ok).length;document.getElementById('sum').textContent=`${ok}/${r.length} test superati`;document.getElementById('out').innerHTML=r.map(x=>`<li class="${x.ok?'ok':'ko'}">${x.ok?'✅':'❌'} ${esc(x.name)}${x.ok?'':' — '+esc(x.detail)}</li>`).join('');});</script></body></html>
