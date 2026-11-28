@@ -1,8 +1,3 @@
-# PWA Control Center (v9)
+# PWA Control Center (v10)
 
-Dashboard per monitorare e avviare tutte le tue PWA su GitHub Pages.
-
-## Novità v9
-- Nessun duplicato delle schede (deduplicazione per ID repository).
-- Lettura estesa della versione da `version.json`, `index.html` (es. `v40.1`), `manifest.webmanifest`, `manifest.json`, `package.json`, `sw.js` e `js/app.js`.
-- Avvio diretto garantito su ogni app.
+Dashboard unica con scansione profonda dell'albero dei file GitHub per rilevare automaticamente qualsiasi formato di versione (`v52`, `v40.0`, `v2.67.0`) ovunque si trovi nel codice o nell'HTML.
