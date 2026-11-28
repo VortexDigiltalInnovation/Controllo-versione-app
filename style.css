@@ -44,3 +44,13 @@ html.big{font-size:120%}
 .app-logo.ph{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;color:#fff}
 dialog{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:1.1rem;width:min(520px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.65)}
+
+.grid.icons{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:.75rem}
+.card.tile{position:relative;padding:.7rem .4rem;align-items:center;justify-content:flex-start;gap:.3rem;text-align:center}
+.tile-link{display:flex;flex-direction:column;align-items:center;gap:.4rem;text-decoration:none;color:var(--text);width:100%;min-height:44px}
+.tile .app-logo{width:64px;height:64px;border-radius:16px;font-size:1.8rem}
+.tile-name{font-size:.8rem;font-weight:600;word-break:break-word;line-height:1.2}
+.tile .badge{font-size:.72rem;padding:.15rem .45rem}
+.tile-mark{position:absolute;font-size:.9rem}.tile-mark.tl{top:.3rem;left:.4rem}.tile-mark.tr{top:.3rem;right:.4rem}.tile-mark.bl{bottom:.3rem;left:.4rem}
+.tile-info{position:absolute;bottom:.1rem;right:.1rem;background:transparent;color:var(--muted);padding:0;min-width:44px;min-height:44px;font-size:.9rem}
+progress{accent-color:var(--accent)}

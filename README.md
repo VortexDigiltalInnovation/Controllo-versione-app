@@ -39,3 +39,12 @@ Nota: nella tua dashboard puoi aprire il pulsante 🔍 per vedere i log di ogni 
 - Logo su ogni app: letto in automatico dal manifest (icona vicina a 192px) o dai tag icon/apple-touch-icon; se manca o non carica compare una lettera colorata. Puoi anche scegliere un tuo logo (🖼️ Logo), salvato nel browser e incluso nel backup.
 - ⬆️ ZIP: carica un tuo file ZIP nella repository. Vedi anteprima dei file, puoi togliere la cartella radice, scegliere la cartella di destinazione e il messaggio del commit. Viene creato un unico commit sul branch predefinito (sovrascrive file con lo stesso percorso, non elimina nulla). Serve token con Contents: Read and write.
 - Limiti: ZIP fino a 60 MB e 500 file, senza password e senza ZIP64.
+
+## v27
+- Vista "Solo icone e versione": griglia compatta con logo, nome e versione. Tocca per aprire l'app; ℹ️ apre i dettagli; marcatori ⭐ preferito, ⚠️ problemi, 🆕 versione cambiata.
+- Caricamento ZIP: anteprima con file nuovi/sovrascritti/eliminati, barra di avanzamento, branch di prova opzionale, sincronizzazione completa opzionale (doppia conferma) e pulsante ↩️ per annullare l'ultimo caricamento (solo se il branch non e cambiato).
+- Cache locale dei loghi (visibili offline), gruppi di app con filtro, cronologia azioni, promemoria backup dopo 30 giorni, limite 300 MB per lo ZIP multiplo.
+
+## v28
+- Aggiornamento intelligente: se una repository non ha nuovi commit (pushed_at invariato) e la cache ha meno di 15 minuti, riusa i dati senza rifare decine di richieste API. "Aggiorna tutto" forza una scansione completa.
+- Test dell'interfaccia: `node tests/smoke.js` simula GitHub e verifica rilevamento versione, caricamento ZIP con eliminazioni e annullamento. Test delle funzioni pure: apri tests.html o `node` con tests.js.

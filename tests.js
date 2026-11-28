@@ -38,5 +38,12 @@ eq('Estrazione contenuto',new TextDecoder().decode(await extractZipEntry(zu,use[
 eq('Percorso pericoloso ..',unsafePath('a/../b'),true);
 eq('Percorso sicuro',unsafePath('a/b.js'),false);
 eq('Base64',toB64(new TextEncoder().encode('ciao')),'Y2lhbw==');
+
+const dp=diffPlan([{path:'a.js',size:1},{path:'old.txt',size:1},{path:'x/keep.txt',size:1}],[{path:'a.js'},{path:'b.js'}],{});
+eq('Diff nuovi',dp.added.join(),'b.js');eq('Diff sovrascritti',dp.overwritten.join(),'a.js');eq('Diff senza eliminazioni',dp.deleted.length,0);
+const dd=diffPlan([{path:'a.js',size:1},{path:'old.txt',size:1},{path:'x/keep.txt',size:1}],[{path:'a.js'}],{del:true,dir:''});
+eq('Diff eliminati',dd.deleted.join(),'old.txt,x/keep.txt');
+const dd2=diffPlan([{path:'x/a.js',size:1},{path:'x/old.txt',size:1},{path:'y/z.txt',size:1}],[{path:'x/a.js'}],{del:true,dir:'x'});
+eq('Eliminati solo nella cartella',dd2.deleted.join(),'x/old.txt');
 return R;}
 if(typeof module!=='undefined')module.exports={runTests};

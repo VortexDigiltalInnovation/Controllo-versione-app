@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PWA Control Center v26</title>
+<title>PWA Control Center v28</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -13,26 +13,27 @@
 <body>
 <div class="container">
 <header>
-<h1><img src="./icon.svg" alt="" class="logo"><span class="ttl">PWA Control Center</span><span class="v-tag" id="appVer">v26</span></h1>
+<h1><img src="./icon.svg" alt="" class="logo"><span class="ttl">PWA Control Center</span><span class="v-tag" id="appVer">v28</span></h1>
 <div class="controls">
 <input type="text" id="userInput" placeholder="Username oppure organizzazione GitHub">
 <select id="accountType"><option value="auto">Rileva automaticamente</option><option value="user">Utente</option><option value="org">Organizzazione</option></select>
 <input type="password" id="tokenInput" placeholder="Token GitHub">
 <button onclick="saveAndReload()">Salva</button>
-<button class="secondary" onclick="loadAll()">↻ Aggiorna</button>
+<button class="secondary" onclick="loadAll(true)">↻ Aggiorna tutto</button>
 <button class="secondary" onclick="hardReset()">🧹 Pulisci cache</button>
 <button class="danger" onclick="clearToken()">Rimuovi token</button>
 </div>
 </header>
 <div id="alertBox" class="alert"></div>
 <div id="offlineBar" class="notice" style="display:none;background:#78350f;color:#fde68a"></div>
-<div id="noticeBox" class="notice">v26: loghi delle app (automatici o tuoi 🖼️) e caricamento di un tuo ZIP nella repository (⬆️).</div>
+<div id="noticeBox" class="notice">v28: aggiornamento intelligente (riusa i dati recenti se la repository non è cambiata), test dell\'interfaccia in tests/smoke.js.</div>
 <div class="toolbar">
 <input type="text" id="searchInput" class="search-box" placeholder="🔍 Filtra app per nome..." oninput="applyView()">
 <select id="sortSel" onchange="applyView()"><option value="updated">Ordina: ultimo aggiornamento</option><option value="name">Ordina: nome</option><option value="problem">Ordina: problemi prima</option></select>
 <label class="chk"><input type="checkbox" id="onlyPages" checked onchange="applyView()"> Solo pubblicate</label>
 <label class="chk"><input type="checkbox" id="onlyProblems" onchange="applyView()"> Solo con problemi</label>
 <label class="chk"><input type="checkbox" id="onlyFav" onchange="applyView()"> Solo preferiti</label>
+<select id="groupSel" onchange="applyView()" aria-label="Filtra per gruppo"><option value="">Tutti i gruppi</option></select>
 <div class="stats" id="rateInfo" title=""></div>
 <div class="stats" id="statsLabel">In attesa...</div>
 </div>
@@ -44,11 +45,20 @@
 <label class="chk" id="upStripLbl" style="margin:.6rem 0"><input type="checkbox" id="upStrip" onchange="renderUpPreview()"> Rimuovi la cartella radice «<span id="upStripName"></span>»</label>
 <input type="text" id="upDir" placeholder="Cartella di destinazione (vuoto = radice)" oninput="renderUpPreview()" style="width:100%;margin-bottom:.5rem">
 <input type="text" id="upMsg" placeholder="Messaggio del commit" style="width:100%;margin-bottom:.5rem">
-<p class="meta" id="upCount"></p>
+<label class="chk" style="margin:.3rem 0"><input type="checkbox" id="upBranchChk" onchange="renderUpPreview()"> Pubblica su un nuovo branch di prova</label>
+<div id="upBranchRow" style="display:none;margin-bottom:.5rem"><input type="text" id="upBranch" placeholder="Nome del nuovo branch" style="width:100%"></div>
+<label class="chk" style="margin:.3rem 0"><input type="checkbox" id="upDel" onchange="renderUpPreview()"> Elimina i file non presenti nello ZIP (sincronizzazione completa)</label>
+<p class="meta" id="upCount" style="margin-top:.5rem"></p>
 <pre id="upList" class="diag-panel" style="display:block;max-height:180px;overflow:auto"></pre>
-<p class="meta">⚠️ I file con lo stesso percorso vengono sovrascritti. Nessun file esistente viene eliminato. Serve un token con scrittura Contents.</p>
+<progress id="upBar" max="100" value="0" style="width:100%;margin-top:.5rem"></progress>
+<p class="meta">⚠️ Di default i file con lo stesso percorso vengono sovrascritti e nessun file esistente viene eliminato. Dopo la pubblicazione puoi usare ↩️ per annullare. Serve un token con scrittura Contents.</p>
 <p class="meta" id="upProg" aria-live="polite"></p>
 <div style="display:flex;gap:.5rem;justify-content:flex-end"><button class="secondary" onclick="closeUp()">Annulla</button><button id="upGo" onclick="runUpload()">⬆️ Pubblica</button></div>
+</dialog>
+<dialog id="logDlg" aria-label="Cronologia azioni">
+<h2 style="margin-top:0;font-size:1.1rem">🕘 Cronologia azioni</h2>
+<pre id="logList" class="diag-panel" style="display:block;max-height:50vh;overflow:auto"></pre>
+<div style="display:flex;gap:.5rem;justify-content:flex-end"><button class="danger" onclick="clearLog()">Svuota</button><button onclick="document.getElementById('logDlg').close()">Chiudi</button></div>
 </dialog>
 <div class="toolbar2">
 <button class="secondary" onclick="selectVisible()">☑️ Seleziona visibili</button>
@@ -56,6 +66,8 @@
 <button class="secondary" onclick="exportBackup()">💾 Backup impostazioni</button>
 <button class="secondary" onclick="document.getElementById('restoreFile').click()">📥 Ripristina backup</button>
 <input type="file" id="restoreFile" accept="application/json,.json" style="display:none" onchange="importBackup(this)">
+<button class="secondary" id="viewBtn" onclick="toggleView()">🔲 Solo icone e versione</button>
+<button class="secondary" onclick="showLog()">🕘 Cronologia</button>
 <button class="secondary" onclick="toggleBig()" aria-label="Testo più grande">A+</button>
 </div>
 <div class="grid" id="grid"></div>

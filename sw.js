@@ -1,4 +1,4 @@
-const CACHE='pwa-control-center-v26';
+const CACHE='pwa-control-center-v28';
 const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./style.css','./utils.js','./app.js','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});

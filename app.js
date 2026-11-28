@@ -1,6 +1,6 @@
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(r=>r.update());}
-const APP_VERSION='26.0.0';
+const APP_VERSION='28.0.0';
 const $=id=>document.getElementById(id);
 $('appVer').textContent='v'+APP_VERSION.replace(/\.0$/,'');
 document.title='PWA Control Center v'+APP_VERSION;
@@ -9,7 +9,7 @@ userEl.value=localStorage.getItem('pwa_gh_user')||'';
 tokenEl.value=sessionStorage.getItem('pwa_gh_token')||'';
 typeEl.value=localStorage.getItem('pwa_gh_type')||'auto';
 let isLoading=false,DATA=[],LAST_AT=null,STALE=false,RATE=null;
-const CACHE_KEY='pwa_cache_v26',SEEN_KEY='pwa_seen_v26';
+const CACHE_KEY='pwa_cache_v28',SEEN_KEY='pwa_seen_v28';
 function saveAndReload(){localStorage.setItem('pwa_gh_user',userEl.value.trim());localStorage.setItem('pwa_gh_type',typeEl.value);if(tokenEl.value.trim())sessionStorage.setItem('pwa_gh_token',tokenEl.value.trim());loadAll();}
 function clearToken(){sessionStorage.removeItem('pwa_gh_token');tokenEl.value='';loadAll();}
 async function hardReset(){
@@ -123,14 +123,37 @@ if(pagesOk&&lv.health&&lv.health.reachable&&!lv.health.manifest)problems.push('m
 if(pagesOk&&lv.health&&lv.health.reachable&&!lv.health.sw)problems.push('sw.js non trovato');
 if(dp&&dp.status==='errored')problems.push(`Build Pages fallita${dp.error?': '+dp.error:''}`);
 if(dp&&dp.status==='building')problems.push('Build Pages in corso');
-return{id:repo.id,logo,branch:repo.default_branch,owner,name,html_url:repo.html_url,private:!!repo.private,pagesOk,pagesMsg,liveUrl,version,source,kind,commitTs,commitDate,commitMsg,sha:commitSha,deploy:dp,problems,logs,cfg,liveVersion:lv.version,repoVersion:rv?rv.version:null,health:lv.health||{}};}
+return{id:repo.id,pushed:repo.pushed_at||'',logo,branch:repo.default_branch,owner,name,html_url:repo.html_url,private:!!repo.private,pagesOk,pagesMsg,liveUrl,version,source,kind,commitTs,commitDate,commitMsg,sha:commitSha,deploy:dp,problems,logs,cfg,liveVersion:lv.version,repoVersion:rv?rv.version:null,health:lv.health||{}};}
 
 function hueOf(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h;}
 function logoHtml(d){
-const custom=localStorage.getItem(`pwa_logo_${d.owner}/${d.name}`),src=custom||d.logo,letter=(d.name||'?').charAt(0).toUpperCase();
-if(src)return `<img class="app-logo" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-letter="${esc(letter)}" onerror="logoFallback(this)">`;
+const key=`${d.owner}/${d.name}`,custom=localStorage.getItem(`pwa_logo_${key}`),cached=localStorage.getItem(`pwa_logocache_${key}`),src=custom||d.logo||cached,letter=(d.name||'?').charAt(0).toUpperCase();
+if(src)return `<img class="app-logo" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-letter="${esc(letter)}" data-key="${esc(key)}" onerror="logoFallback(this)">`;
 return `<div class="app-logo ph" style="background:hsl(${hueOf(d.name)},45%,35%)" aria-hidden="true">${esc(letter)}</div>`;}
-function logoFallback(img){const d=document.createElement('div');d.className='app-logo ph';d.setAttribute('aria-hidden','true');d.textContent=img.dataset.letter||'?';d.style.background=`hsl(${hueOf(img.dataset.letter||'?')},45%,35%)`;img.replaceWith(d);}
+function logoFallback(img){
+const c=localStorage.getItem(`pwa_logocache_${img.dataset.key}`);
+if(c&&img.getAttribute('src')!==c){img.src=c;return;}
+const d=document.createElement('div');d.className='app-logo ph';d.setAttribute('aria-hidden','true');d.textContent=img.dataset.letter||'?';d.style.background=`hsl(${hueOf(img.dataset.letter||'?')},45%,35%)`;img.replaceWith(d);}
+async function cacheLogo(d){
+try{const key=`${d.owner}/${d.name}`;if(!d.logo||localStorage.getItem(`pwa_logocache_${key}`))return;
+const r=await fetch(d.logo);if(!r.ok)return;const blob=await r.blob();const url=URL.createObjectURL(blob);
+const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url;});
+const w0=img.naturalWidth||128,h0=img.naturalHeight||128,c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d'),s=Math.min(96/w0,96/h0);
+g.drawImage(img,(96-w0*s)/2,(96-h0*s)/2,w0*s,h0*s);URL.revokeObjectURL(url);
+localStorage.setItem(`pwa_logocache_${key}`,c.toDataURL('image/png'));}catch{}}
+function groupOf(d){return localStorage.getItem(`pwa_group_${d.owner}/${d.name}`)||'';}
+function saveGroup(key,v){v=v.trim();v?localStorage.setItem('pwa_group_'+key,v):localStorage.removeItem('pwa_group_'+key);applyView();}
+function renderTile(d,seen){
+const prev=seen[`${d.owner}/${d.name}`],changed=prev&&prev!==d.version,fav=getFav().has(`${d.owner}/${d.name}`);
+const href=d.pagesOk?`${d.liveUrl}${d.liveUrl.includes('?')?'&':'?'}nocache=${Date.now()}`:d.html_url;
+const vb=d.kind==='manual'?'badge-manual':d.kind==='fallback'?'badge-fallback':'badge-ver';
+const t=document.createElement('div');
+t.className='card tile'+(d.problems.length?' problem':'');
+t.dataset.name=d.name.toLowerCase();t.dataset.pages=d.pagesOk?'1':'0';t.dataset.problem=d.problems.length?'1':'0';t.dataset.key=`${d.owner}/${d.name}`;
+t.innerHTML=`<a class="tile-link" href="${esc(href)}" target="_blank" rel="noopener" aria-label="Apri ${esc(d.name)}, versione ${esc(d.version)}">${logoHtml(d)}<span class="tile-name">${esc(d.name)}</span><span class="badge ${vb}">${esc(d.version)}</span></a>${fav?'<span class="tile-mark tl" title="Preferito">⭐</span>':''}${d.problems.length?`<span class="tile-mark tr" title="${esc(d.problems.join(' · '))}">⚠️</span>`:''}${changed?'<span class="tile-mark bl" title="Versione cambiata">🆕</span>':''}<button class="tile-info" aria-label="Dettagli di ${esc(d.name)}" title="Dettagli" onclick="openDetails('${esc(d.name)}')">ℹ️</button>`;
+return t;}
+function openDetails(name){localStorage.setItem('pwa_view','full');searchEl.value=name;applyView();window.scrollTo(0,0);}
+function toggleView(){localStorage.setItem('pwa_view',localStorage.getItem('pwa_view')==='icons'?'full':'icons');applyView();}
 function renderCard(d,seen){
 const FAVS=getFav();
 const id=Number(d.id)||0;
@@ -148,11 +171,11 @@ card.innerHTML=`<div><div class="title-row"><label class="sel" title="Seleziona 
 <div class="badges" style="margin-top:.65rem"><span class="badge ${vb}">🏷️ ${esc(d.version)}</span>${changed?`<span class="badge badge-new">🆕 era ${esc(prev)}</span>`:''}<span class="badge badge-src">da ${esc(d.source)}</span><span class="badge ${d.private?'badge-priv':'badge-pub'}">${d.private?'🔒 Privata':'🌐 Pubblica'}</span>${dep}</div>
 ${probs?`<div class="badges" style="margin-top:.5rem">${probs}</div>`:''}
 <p class="meta" style="margin-top:.75rem">${esc(d.pagesMsg)}</p><p class="meta">📅 Aggiornato: <strong>${esc(d.commitDate)}</strong></p><div class="commit-box" style="margin-top:.65rem">${esc(d.commitMsg)}</div></div>
-<div><div class="actions">${d.pagesOk?`<a href="${esc(launch)}" target="_blank" rel="noopener" class="btn-launch">🚀 Avvia App</a>`:''}<a href="${esc(d.html_url)}" target="_blank" rel="noopener" class="btn-code">Codice</a><button class="btn-diag" aria-label="Aggiorna solo questa app" title="Aggiorna solo questa app" onclick="refreshOne('${esc(d.owner)}','${esc(d.name)}',this)">↻</button><button class="btn-diag" aria-label="Condividi o copia link" title="Condividi o copia link" onclick="shareApp('${esc(d.liveUrl)}','${esc(d.name)}')">🔗</button><button class="btn-diag" aria-label="Carica un tuo ZIP nella repository" title="Carica un tuo ZIP nella repository" onclick="pickZip('${esc(d.owner)}','${esc(d.name)}')">⬆️ ZIP</button><button class="btn-diag" id="zip-${id}" title="Esporta repository in ZIP" onclick="exportRepo('${esc(d.owner)}','${esc(d.name)}','${esc(d.branch||'main')}',${d.private?1:0},'zip-${id}')">📦 ZIP</button><button class="btn-diag" onclick="toggleDiag(${id})">🔍</button></div>
+<div><div class="actions">${d.pagesOk?`<a href="${esc(launch)}" target="_blank" rel="noopener" class="btn-launch">🚀 Avvia App</a>`:''}<a href="${esc(d.html_url)}" target="_blank" rel="noopener" class="btn-code">Codice</a><button class="btn-diag" aria-label="Aggiorna solo questa app" title="Aggiorna solo questa app" onclick="refreshOne('${esc(d.owner)}','${esc(d.name)}',this)">↻</button><button class="btn-diag" aria-label="Condividi o copia link" title="Condividi o copia link" onclick="shareApp('${esc(d.liveUrl)}','${esc(d.name)}')">🔗</button>${localStorage.getItem(`pwa_lastup_${d.owner}/${d.name}`)?`<button class="btn-diag" aria-label="Annulla ultimo caricamento ZIP" title="Annulla ultimo caricamento ZIP" onclick="undoUpload('${esc(d.owner)}','${esc(d.name)}')">↩️</button>`:''}<button class="btn-diag" aria-label="Carica un tuo ZIP nella repository" title="Carica un tuo ZIP nella repository" onclick="pickZip('${esc(d.owner)}','${esc(d.name)}')">⬆️ ZIP</button><button class="btn-diag" id="zip-${id}" title="Esporta repository in ZIP" onclick="exportRepo('${esc(d.owner)}','${esc(d.name)}','${esc(d.branch||'main')}',${d.private?1:0},'zip-${id}')">📦 ZIP</button><button class="btn-diag" onclick="toggleDiag(${id})">🔍</button></div>
 <div style="display:flex;gap:.4rem;margin-top:.5rem"><input class="ver-input" id="ver-${id}" placeholder="es. 2.25.4" value="${d.kind==='manual'?esc(d.version):''}"><button class="secondary" onclick="setManual('${esc(d.owner)}','${esc(d.name)}','ver-${id}')">Salva versione</button></div>
 <details style="margin-top:.5rem"><summary class="meta" style="cursor:pointer">⚙️ Regola versione</summary><div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem"><input id="cf-${id}" placeholder="file, es. vs/shell.js" value="${esc((d.cfg&&d.cfg.file)||'')}"><input id="cv-${id}" placeholder="variabile, es. VS_VERSION" value="${esc((d.cfg&&d.cfg.variable)||'')}"><button class="secondary" onclick="setCfg('${esc(d.owner)}','${esc(d.name)}',${id})">Salva regola</button></div></details>
 <details style="margin-top:.5rem"><summary class="meta" style="cursor:pointer">🖼️ Logo</summary><div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem"><button class="secondary" onclick="pickLogoFile('${esc(d.owner)}','${esc(d.name)}')">Scegli logo</button><button class="secondary" onclick="removeLogo('${esc(d.owner)}','${esc(d.name)}')">Usa logo automatico</button></div><p class="meta" style="margin-top:.3rem">Il logo automatico viene letto dal manifest o dall'icona dell'app.</p></details>
-<details style="margin-top:.5rem"><summary class="meta" style="cursor:pointer">📝 Note</summary><textarea class="note" rows="3" aria-label="Note su ${esc(d.name)}" placeholder="Appunti su questa app..." oninput="saveNote('${esc(d.owner)}/${esc(d.name)}',this.value)">${esc(localStorage.getItem('pwa_note_'+d.owner+'/'+d.name)||'')}</textarea></details>
+<details style="margin-top:.5rem"><summary class="meta" style="cursor:pointer">📝 Note e gruppo</summary><input class="grp" style="width:100%;margin-top:.4rem" aria-label="Gruppo" placeholder="Gruppo (es. Studio)" value="${esc(localStorage.getItem('pwa_group_'+d.owner+'/'+d.name)||'')}" onchange="saveGroup('${esc(d.owner)}/${esc(d.name)}',this.value)"><textarea class="note" rows="3" aria-label="Note su ${esc(d.name)}" placeholder="Appunti su questa app..." oninput="saveNote('${esc(d.owner)}/${esc(d.name)}',this.value)">${esc(localStorage.getItem('pwa_note_'+d.owner+'/'+d.name)||'')}</textarea></details>
 <div class="diag-panel" id="diag-${id}" style="margin-top:.6rem">${esc(d.logs.join('\n'))}</div></div>`;
 return card;}
 function toggleDiag(id){const el=$(`diag-${id}`);if(el)el.style.display=el.style.display==='block'?'none':'block';}
@@ -170,7 +193,7 @@ a.href=URL.createObjectURL(blob);
 a.download=`${name}-${branch}.zip`.replace(/[\\/:*?"<>|]+/g,'_');
 document.body.appendChild(a);a.click();a.remove();
 setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-btn.textContent='✅ Scaricato';
+btn.textContent='✅ Scaricato';logEvent('ZIP esportato',`${owner}/${name}`,`${(blob.size/1024/1024).toFixed(2)} MB`);
 statsEl.textContent=`ZIP di ${name} scaricato (${(blob.size/1024/1024).toFixed(2)} MB)`;
 }catch(e){
 if(!isPrivate){
@@ -189,16 +212,24 @@ loadAll();}
 function setManual(owner,repo,inputId){const v=$(inputId).value.trim();const key=`pwa_ver_${owner}/${repo}`;if(v)localStorage.setItem(key,norm(v)||v);else localStorage.removeItem(key);loadAll();}
 function applyView(){
 const q=searchEl.value.toLowerCase().trim(),sort=sortEl.value,FAV=getFav();
-let list=DATA.filter(d=>(!q||d.name.toLowerCase().includes(q))&&(!onlyPagesEl.checked||d.pagesOk)&&(!onlyProbEl.checked||d.problems.length)&&(!onlyFavEl.checked||FAV.has(`${d.owner}/${d.name}`)));
+let list=DATA.filter(d=>(!q||d.name.toLowerCase().includes(q))&&(!onlyPagesEl.checked||d.pagesOk)&&(!onlyProbEl.checked||d.problems.length)&&(!onlyFavEl.checked||FAV.has(`${d.owner}/${d.name}`))&&(!groupSel.value||groupOf(d)===groupSel.value));
 list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='problem'?(b.problems.length-a.problems.length)||(b.commitTs-a.commitTs):b.commitTs-a.commitTs);
 list=[...list.filter(d=>FAV.has(`${d.owner}/${d.name}`)),...list.filter(d=>!FAV.has(`${d.owner}/${d.name}`))];
 const seen=JSON.parse(localStorage.getItem(SEEN_KEY)||'{}');
-gridEl.innerHTML='';list.forEach(d=>gridEl.appendChild(renderCard(d,seen)));
+const iconsView=localStorage.getItem('pwa_view')==='icons';
+gridEl.classList.toggle('icons',iconsView);$('viewBtn').textContent=iconsView?'📋 Vista completa':'🔲 Solo icone e versione';
+refreshGroups();
+gridEl.innerHTML='';list.forEach(d=>gridEl.appendChild(iconsView?renderTile(d,seen):renderCard(d,seen)));
 if(!list.length&&DATA.length)gridEl.innerHTML='<p style="color:#94a3b8">Nessuna app corrisponde ai filtri.</p>';}
+function refreshGroups(){
+const cur=groupSel.value,gs=[...new Set(DATA.map(groupOf).filter(Boolean))].sort();
+const sig=gs.join('|');if(groupSel.dataset.sig===sig)return;groupSel.dataset.sig=sig;
+groupSel.innerHTML='<option value="">Tutti i gruppi</option>'+gs.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
+groupSel.value=gs.includes(cur)?cur:'';}
 function saveCache(account){try{LAST_AT=Date.now();localStorage.setItem(CACHE_KEY,JSON.stringify({account,at:LAST_AT,data:DATA}));}catch{}}
 function loadCache(account){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(c&&c.account===account&&Array.isArray(c.data)){DATA=c.data;LAST_AT=c.at;applyView();setBar();statsEl.textContent=`${DATA.length} repository (cache del ${new Date(c.at).toLocaleTimeString('it-IT')}), aggiorno...`;return true;}}catch{}return false;}
 function saveSeen(){const s={};DATA.forEach(d=>s[`${d.owner}/${d.name}`]=d.version);localStorage.setItem(SEEN_KEY,JSON.stringify(s));}
-async function loadAll(){
+async function loadAll(force){
 if(isLoading)return;const account=userEl.value.trim();
 if(!account){statsEl.textContent='Inserisci username oppure organizzazione GitHub.';return;}
 isLoading=true;alertEl.style.display='none';
@@ -209,20 +240,23 @@ if(!navigator.onLine&&hadCache){STALE=true;setBar();statsEl.textContent=`${DATA.
 const repos=await listRepos(account,typeEl.value);
 const seen=new Set();const unique=repos.filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true;});
 if(!unique.length){gridEl.innerHTML='<p style="color:#94a3b8">Nessuna repository accessibile.</p>';return;}
-const fresh=[];let done=0;const queue=[...unique];
-async function worker(){while(queue.length){const r=queue.shift();try{fresh.push(await buildData(r));}catch(e){console.error(e);}done++;statsEl.textContent=`${done}/${unique.length} repository analizzate`;if(!hadCache){DATA=[...fresh];if(done%4===0)applyView();}}}
+const cacheMap=new Map(hadCache?DATA.map(d=>[`${d.owner}/${d.name}`,d]):[]);
+const fresh=[];let reused=0;let done=0;const queue=[...unique];
+async function worker(){while(queue.length){const r=queue.shift();try{const c=cacheMap.get(`${r.owner.login}/${r.name}`);
+if(!force&&c&&c.pushed&&c.pushed===r.pushed_at&&LAST_AT&&Date.now()-LAST_AT<15*60000){fresh.push(c);reused++;}
+else fresh.push(await buildData(r));}catch(e){console.error(e);}done++;statsEl.textContent=`${done}/${unique.length} repository analizzate`;if(!hadCache){DATA=[...fresh];if(done%4===0)applyView();}}}
 await Promise.all(Array.from({length:6},worker));
 const prevSeen=localStorage.getItem(SEEN_KEY);
-DATA=fresh;applyView();saveCache(account);STALE=false;setBar();
+DATA=fresh;applyView();saveCache(account);DATA.forEach(cacheLogo);STALE=false;setBar();
 if(prevSeen!==null){/* mostra differenze già resa in renderCard */}
 saveSeen();
 const probs=DATA.filter(d=>d.problems.length).length;
-statsEl.textContent=`${DATA.length} repository · ${DATA.filter(d=>d.pagesOk).length} pubblicate · ${probs} con problemi`;
+statsEl.textContent=`${DATA.length} repository · ${DATA.filter(d=>d.pagesOk).length} pubblicate · ${probs} con problemi`+(reused?` · ${reused} da cache recente`:'');
 }catch(err){alertEl.textContent=`Errore GitHub: ${friendlyError(err.message)}`;alertEl.style.display='block';STALE=hadCache;setBar();statsEl.textContent=hadCache?'Errore: mostro dati in cache':'Errore caricamento';}
 finally{isLoading=false;}}
 
 /* ===== v25: preferiti, note, selezione, backup, aggiornamento singolo, condivisione ===== */
-const onlyFavEl=$('onlyFav'),SEL=new Set();
+const onlyFavEl=$('onlyFav'),groupSel=$('groupSel'),SEL=new Set();
 function getFav(){try{return new Set(JSON.parse(localStorage.getItem('pwa_fav')||'[]'));}catch{return new Set();}}
 function toggleFav(owner,name){const f=getFav(),k=`${owner}/${name}`;f.has(k)?f.delete(k):f.add(k);localStorage.setItem('pwa_fav',JSON.stringify([...f]));applyView();}
 function saveNote(key,v){if(v)localStorage.setItem('pwa_note_'+key,v);else localStorage.removeItem('pwa_note_'+key);}
@@ -243,29 +277,29 @@ async function exportSelected(){
 const items=DATA.filter(d=>SEL.has(`${d.owner}/${d.name}`));
 if(!items.length)return;
 const btn=$('bulkZipBtn');btn.disabled=true;alertEl.style.display='none';
-const entries=[],errors=[];
+const entries=[],errors=[];let total=0;
 for(let i=0;i<items.length;i++){
 const d=items[i];btn.textContent=`⏳ ${i+1}/${items.length} ${d.name}`;
 try{const res=await fetch(`https://api.github.com/repos/${d.owner}/${d.name}/zipball/${encodeURIComponent(d.branch||'main')}`,{headers:headers()});trackRate(res);
 if(!res.ok)throw new Error(`HTTP ${res.status}`);
-entries.push({name:`${d.name}-${d.branch||'main'}.zip`,data:new Uint8Array(await res.arrayBuffer())});}
+const buf=new Uint8Array(await res.arrayBuffer());total+=buf.length;if(total>300*1024*1024)throw new Error('limite di 300 MB raggiunto, esporta meno repository alla volta');entries.push({name:`${d.name}-${d.branch||'main'}.zip`,data:buf});}
 catch(e){errors.push(`${d.name}: ${friendlyError(e.message)}`);}}
-if(entries.length){downloadBlob(makeZip(entries),`repository-selezionate-${new Date().toISOString().slice(0,10)}.zip`);statsEl.textContent=`${entries.length} repository esportate in un unico ZIP`;}
+if(entries.length){downloadBlob(makeZip(entries),`repository-selezionate-${new Date().toISOString().slice(0,10)}.zip`);statsEl.textContent=`${entries.length} repository esportate in un unico ZIP`;logEvent('ZIP multiplo','',`${entries.length} repository`);}
 if(errors.length){alertEl.textContent=`Non esportate: ${errors.join(' · ')}`;alertEl.style.display='block';}
 updateSelBtn();}
-const BACKUP_PREFIXES=['pwa_ver_','pwa_cfg_','pwa_note_','pwa_logo_'],BACKUP_KEYS=['pwa_fav','pwa_gh_user','pwa_gh_type','pwa_big'];
+const BACKUP_PREFIXES=['pwa_ver_','pwa_cfg_','pwa_note_','pwa_logo_','pwa_group_'],BACKUP_KEYS=['pwa_fav','pwa_gh_user','pwa_gh_type','pwa_big'];
 function exportBackup(){
 const data={};
 for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(BACKUP_KEYS.includes(k)||BACKUP_PREFIXES.some(p=>k.startsWith(p)))data[k]=localStorage.getItem(k);}
 const out={app:'pwa-control-center',appVersion:APP_VERSION,exportedAt:new Date().toISOString(),note:'Il token GitHub non è incluso.',data};
 downloadBlob(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}),`pwa-control-center-backup-${new Date().toISOString().slice(0,10)}.json`);
-statsEl.textContent=`Backup creato: ${Object.keys(data).length} impostazioni`;}
+statsEl.textContent=`Backup creato: ${Object.keys(data).length} impostazioni`;localStorage.setItem('pwa_lastbackup',String(Date.now()));logEvent('Backup','',`${Object.keys(data).length} impostazioni`);}
 async function importBackup(input){
 const f=input.files&&input.files[0];if(!f)return;
 try{const o=JSON.parse(await f.text());
 if(o.app!=='pwa-control-center'||typeof o.data!=='object')throw new Error('file non valido');
 let n=0;for(const [k,v] of Object.entries(o.data)){if(typeof v==='string'&&(BACKUP_KEYS.includes(k)||BACKUP_PREFIXES.some(p=>k.startsWith(p)))){localStorage.setItem(k,v);n++;}}
-statsEl.textContent=`Ripristinate ${n} impostazioni`;
+statsEl.textContent=`Ripristinate ${n} impostazioni`;logEvent('Ripristino backup','',`${n} impostazioni`);
 userEl.value=localStorage.getItem('pwa_gh_user')||userEl.value;typeEl.value=localStorage.getItem('pwa_gh_type')||typeEl.value;
 applyBig();loadAll();}
 catch(e){alertEl.textContent=`Ripristino non riuscito: ${e.message}`;alertEl.style.display='block';}
@@ -279,6 +313,13 @@ const f=qs.get('filter');
 if(f==='problems'){onlyProbEl.checked=true;onlyPagesEl.checked=false;}
 if(f==='fav'){onlyFavEl.checked=true;onlyPagesEl.checked=false;}})();
 updateSelBtn();
+function backupReminder(){
+const nb=$('noticeBox');if(!nb)return;
+const has=Object.keys(localStorage).some(k=>BACKUP_PREFIXES.some(p=>k.startsWith(p))||k==='pwa_fav');
+const last=+localStorage.getItem('pwa_lastbackup')||0;
+if(has&&Date.now()-last>30*86400000)nb.textContent='💾 Promemoria: non fai un backup delle impostazioni da più di 30 giorni. Note, preferiti, loghi e regole sono salvati solo in questo browser.';
+}
+backupReminder();
 
 /* ===== v26: loghi personalizzati e caricamento ZIP nella repository ===== */
 let LOGO_TARGET=null,UP=null;
@@ -301,18 +342,30 @@ const res=await fetch(url,{method,headers:{...headers(),'Content-Type':'applicat
 trackRate(res);
 if(!res.ok){let m=`HTTP ${res.status}`;try{const j=await res.json();if(j.message)m+=`: ${j.message}`}catch{};throw new Error(m);}
 return res.json();}
+function logEvent(type,repo,detail){let L=[];try{L=JSON.parse(localStorage.getItem('pwa_log')||'[]');}catch{}L.unshift({at:Date.now(),type,repo,detail});localStorage.setItem('pwa_log',JSON.stringify(L.slice(0,60)));}
+function showLog(){let L=[];try{L=JSON.parse(localStorage.getItem('pwa_log')||'[]');}catch{}
+$('logList').textContent=L.length?L.map(x=>`${new Date(x.at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}  ${x.type}  ${x.repo||''}  ${x.detail||''}`).join('\n'):'Nessuna azione registrata.';$('logDlg').showModal();}
+function clearLog(){localStorage.removeItem('pwa_log');$('logList').textContent='Nessuna azione registrata.';}
 function pickZip(owner,name){
 if(!tokenEl.value.trim()){alertEl.textContent='Per caricare un ZIP serve un token GitHub con permesso di scrittura (Contents: Read and write, oppure scope repo).';alertEl.style.display='block';return;}
 UP={owner,name};$('upFile').click();}
 function upTargets(){
 if(!UP)return[];
 const strip=$('upStrip').checked?UP.root:'';
-let dir=$('upDir').value.trim().replace(/^\/+|\/+$/g,'');
+const dir=$('upDir').value.trim().replace(/^\/+|\/+$/g,'');
 return UP.files.map(e=>{let p=e.name;if(strip&&p.startsWith(strip))p=p.slice(strip.length);return{entry:e,path:(dir?dir+'/':'')+p};});}
+function upPlan(){return diffPlan(UP.existing,upTargets(),{del:$('upDel').checked,dir:$('upDir').value});}
 function renderUpPreview(){
-const t=upTargets();
-$('upList').textContent=t.slice(0,25).map(x=>x.path).join('\n')+(t.length>25?`\n... e altri ${t.length-25} file`:'');
-$('upCount').textContent=`${t.length} file da pubblicare`;}
+if(!UP)return;
+const t=upTargets(),p=upPlan();
+$('upCount').textContent=UP.existing?`🆕 ${p.added.length} nuovi · ✏️ ${p.overwritten.length} sovrascritti · 🗑️ ${p.deleted.length} eliminati`:`${t.length} file da pubblicare (elenco esistente non disponibile)`;
+const ow=new Set(p.overwritten);
+const lines=t.slice(0,25).map(x=>`${UP.existing?(ow.has(x.path)?'✏️':'🆕'):'•'} ${x.path}`);
+if(t.length>25)lines.push(`... e altri ${t.length-25} file`);
+p.deleted.slice(0,10).forEach(x=>lines.push(`🗑️ ${x}`));
+if(p.deleted.length>10)lines.push(`... e altri ${p.deleted.length-10} da eliminare`);
+$('upList').textContent=lines.join('\n');
+$('upBranchRow').style.display=$('upBranchChk').checked?'block':'none';}
 async function onZipChosen(input){
 const f=input.files&&input.files[0];input.value='';
 if(!f||!UP)return;
@@ -324,44 +377,81 @@ if(!files.length)throw new Error('lo ZIP non contiene file utilizzabili');
 if(files.length>500)throw new Error(`troppi file (${files.length}, massimo 500)`);
 const bad=files.find(e=>unsafePath(e.name));if(bad)throw new Error(`percorso non sicuro: ${bad.name}`);
 const d=DATA.find(x=>x.owner===UP.owner&&x.name===UP.name);
-UP={...UP,u8,files,root:commonRoot(files.map(e=>e.name)),branch:(d&&d.branch)||'main',zipName:f.name};
+const branch=(d&&d.branch)||'main';
+UP={...UP,u8,files,root:commonRoot(files.map(e=>e.name)),branch,zipName:f.name,existing:null};
 $('upTitle').textContent=`Carica ZIP in ${UP.owner}/${UP.name}`;
-$('upInfo').textContent=`${f.name} · ${(f.size/1024).toFixed(0)} KB · branch «${UP.branch}»`;
+$('upInfo').textContent=`${f.name} · ${(f.size/1024).toFixed(0)} KB · branch «${branch}»`;
 $('upStrip').checked=!!UP.root;$('upStripLbl').style.display=UP.root?'flex':'none';$('upStripName').textContent=UP.root;
-$('upDir').value='';$('upMsg').value=`Aggiornamento da ZIP: ${f.name}`;$('upProg').textContent='';$('upGo').disabled=false;
-renderUpPreview();$('upDlg').showModal();
+$('upDir').value='';$('upDel').checked=false;$('upBranchChk').checked=false;$('upBranch').value=`zip-${new Date().toISOString().slice(0,10)}`;
+$('upMsg').value=`Aggiornamento da ZIP: ${f.name}`;$('upProg').textContent='Controllo file esistenti...';$('upBar').value=0;$('upGo').disabled=false;
+$('upDlg').showModal();renderUpPreview();
+try{
+const base=`https://api.github.com/repos/${UP.owner}/${UP.name}`;
+const ref=await api(`${base}/git/ref/heads/${encodeURIComponent(branch)}`);
+const pc=await api(`${base}/git/commits/${ref.object.sha}`);
+const tr=await api(`${base}/git/trees/${pc.tree.sha}?recursive=1`);
+UP.existing=(tr.tree||[]).filter(x=>x.type==='blob').map(x=>({path:x.path,size:x.size}));
+$('upProg').textContent=tr.truncated?'⚠️ Elenco file molto grande: il confronto potrebbe essere incompleto.':'';
+}catch(e){$('upProg').textContent=`Confronto non disponibile: ${friendlyError(e.message)}`;}
+renderUpPreview();
 }catch(e){alertEl.textContent=`ZIP non utilizzabile: ${e.message}`;alertEl.style.display='block';UP=null;}}
 function closeUp(){$('upDlg').close();}
 async function runUpload(){
 if(!UP)return;
-const targets=upTargets();
-if(!confirm(`Pubblicare ${targets.length} file in ${UP.owner}/${UP.name} (branch ${UP.branch})?\nI file con lo stesso percorso saranno sovrascritti. Gli altri file restano.`))return;
-const {owner,name,branch,u8}=UP,base=`https://api.github.com/repos/${owner}/${name}`;
-const go=$('upGo'),prog=$('upProg');go.disabled=true;
+const owner=UP.owner,name=UP.name,branch=UP.branch,u8=UP.u8,base=`https://api.github.com/repos/${owner}/${name}`;
+const targets=upTargets(),wantDel=$('upDel').checked,newBranch=$('upBranchChk').checked?$('upBranch').value.trim().replace(/[^A-Za-z0-9._\/-]+/g,'-'):'';
+if($('upBranchChk').checked&&!newBranch){$('upProg').textContent='❌ Inserisci il nome del nuovo branch.';return;}
+const go=$('upGo'),prog=$('upProg'),bar=$('upBar');go.disabled=true;
 try{
 prog.textContent='Lettura del branch...';
 const ref=await api(`${base}/git/ref/heads/${encodeURIComponent(branch)}`);
 const parent=ref.object.sha;
 const pc=await api(`${base}/git/commits/${parent}`);
-const tree=[];let done=0;const queue=[...targets];
+let existing=UP.existing;
+if(wantDel){const tr=await api(`${base}/git/trees/${pc.tree.sha}?recursive=1`);if(tr.truncated)throw new Error('elenco file troppo grande per eliminare in sicurezza');existing=(tr.tree||[]).filter(x=>x.type==='blob').map(x=>({path:x.path,size:x.size}));}
+const plan=diffPlan(existing,targets,{del:wantDel,dir:$('upDir').value});
+let summary=`Pubblicare ${targets.length} file in ${owner}/${name}`+(newBranch?` sul NUOVO branch «${newBranch}»`:` (branch ${branch})`)+`?\n`;
+if(existing)summary+=`Nuovi: ${plan.added.length} · Sovrascritti: ${plan.overwritten.length}`+(wantDel?` · Eliminati: ${plan.deleted.length}`:'')+`\n`;
+if(!confirm(summary)){go.disabled=false;return;}
+if(wantDel&&plan.deleted.length&&!confirm(`ATTENZIONE: verranno eliminati ${plan.deleted.length} file non presenti nello ZIP. Confermi?`)){go.disabled=false;return;}
+const tree=[];let done=0;const queue=[...targets];bar.max=targets.length;bar.value=0;
 async function worker(){while(queue.length){const t=queue.shift();
 const data=await extractZipEntry(u8,t.entry);
 const blob=await apiWrite(`${base}/git/blobs`,'POST',{content:toB64(data),encoding:'base64'});
 tree.push({path:t.path,mode:'100644',type:'blob',sha:blob.sha});
-done++;prog.textContent=`Caricamento file ${done}/${targets.length}...`;}}
+done++;bar.value=done;prog.textContent=`Caricamento file ${done}/${targets.length}...`;}}
 await Promise.all([worker(),worker(),worker(),worker()]);
+if(wantDel)plan.deleted.forEach(p=>tree.push({path:p,mode:'100644',type:'blob',sha:null}));
 prog.textContent='Creazione commit...';
 const nt=await apiWrite(`${base}/git/trees`,'POST',{base_tree:pc.tree.sha,tree});
 const msg=$('upMsg').value.trim()||`Aggiornamento da ZIP: ${UP.zipName}`;
 const cm=await apiWrite(`${base}/git/commits`,'POST',{message:msg,tree:nt.sha,parents:[parent]});
-await apiWrite(`${base}/git/refs/heads/${encodeURIComponent(branch)}`,'PATCH',{sha:cm.sha});
+if(newBranch){await apiWrite(`${base}/git/refs`,'POST',{ref:`refs/heads/${newBranch}`,sha:cm.sha});
+logEvent('ZIP su branch',`${owner}/${name}`,`${newBranch}: ${targets.length} file`);
+statsEl.textContent=`Creato il branch «${newBranch}» in ${name}. Controlla e unisci con una Pull Request.`;}
+else{await apiWrite(`${base}/git/refs/heads/${encodeURIComponent(branch)}`,'PATCH',{sha:cm.sha});
+localStorage.setItem(`pwa_lastup_${owner}/${name}`,JSON.stringify({prev:parent,next:cm.sha,branch,at:Date.now(),files:targets.length}));
+logEvent('ZIP caricato',`${owner}/${name}`,`${branch}: ${targets.length} file`+(wantDel?`, ${plan.deleted.length} eliminati`:''));
+statsEl.textContent=`${targets.length} file pubblicati in ${name}. GitHub Pages ricostruirà il sito tra poco.`;}
 prog.textContent='✅ Pubblicato';
-statsEl.textContent=`${targets.length} file pubblicati in ${name}. GitHub Pages ricostruirà il sito tra poco.`;
 setTimeout(()=>{closeUp();refreshOne(owner,name,{});},900);
 }catch(e){
 let m=friendlyError(e.message);
 if(/HTTP (403|404)/.test(e.message))m='Il token non può scrivere su questa repository: serve Contents: Read and write (fine-grained) oppure scope repo.';
 if(/HTTP 409/.test(e.message))m='Repository vuota o branch in conflitto: crea prima un commit iniziale.';
+if(/HTTP 422/.test(e.message))m='Richiesta rifiutata da GitHub (es. il branch esiste già): scegli un altro nome.';
 prog.textContent=`❌ ${m}`;go.disabled=false;}}
+async function undoUpload(owner,name){
+const key=`pwa_lastup_${owner}/${name}`;let lu=null;try{lu=JSON.parse(localStorage.getItem(key)||'null');}catch{}
+if(!lu)return;
+const base=`https://api.github.com/repos/${owner}/${name}`;
+try{
+const ref=await api(`${base}/git/ref/heads/${encodeURIComponent(lu.branch)}`);
+if(ref.object.sha!==lu.next){alertEl.textContent=`Ripristino bloccato: «${lu.branch}» è cambiato dopo il caricamento ZIP. Annulla a mano da GitHub per non perdere altre modifiche.`;alertEl.style.display='block';return;}
+if(!confirm(`Riportare «${lu.branch}» di ${name} allo stato precedente al caricamento ZIP del ${new Date(lu.at).toLocaleString('it-IT')}?`))return;
+await apiWrite(`${base}/git/refs/heads/${encodeURIComponent(lu.branch)}`,'PATCH',{sha:lu.prev,force:true});
+localStorage.removeItem(key);logEvent('Annullato ZIP',`${owner}/${name}`,lu.branch);
+statsEl.textContent=`Caricamento ZIP annullato in ${name}`;refreshOne(owner,name,{});
+}catch(e){alertEl.textContent=`Annullamento non riuscito: ${friendlyError(e.message)}`;alertEl.style.display='block';}}
 
 if(userEl.value)loadAll();

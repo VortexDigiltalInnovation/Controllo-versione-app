@@ -89,4 +89,12 @@ function commonRoot(paths){
 if(!paths.length||!paths.every(p=>p.includes('/')))return '';
 const first=paths[0].split('/')[0]+'/';
 return paths.every(p=>p.startsWith(first))?first:'';}
-if(typeof module!=='undefined')module.exports={toB64,pickLogo,parseZip,extractZipEntry,usableZipEntries,unsafePath,commonRoot,esc,norm,fromJson,fromText,fromName,parseBy,cfgVersion,friendlyError,crc32,makeZip};
+function diffPlan(existing,targets,opts){
+opts=opts||{};const ex=new Map((existing||[]).map(e=>[e.path,e.size]));
+const tset=new Set(targets.map(t=>t.path));
+const added=[],overwritten=[],deleted=[];
+for(const t of targets)(ex.has(t.path)?overwritten:added).push(t.path);
+if(opts.del){const dir=(opts.dir||'').replace(/^\/+|\/+$/g,''),pre=dir?dir+'/':'';
+for(const p of ex.keys())if(p.startsWith(pre)&&!tset.has(p))deleted.push(p);}
+return{added,overwritten,deleted};}
+if(typeof module!=='undefined')module.exports={diffPlan,toB64,pickLogo,parseZip,extractZipEntry,usableZipEntries,unsafePath,commonRoot,esc,norm,fromJson,fromText,fromName,parseBy,cfgVersion,friendlyError,crc32,makeZip};
