@@ -45,5 +45,31 @@ const dd=diffPlan([{path:'a.js',size:1},{path:'old.txt',size:1},{path:'x/keep.tx
 eq('Diff eliminati',dd.deleted.join(),'old.txt,x/keep.txt');
 const dd2=diffPlan([{path:'x/a.js',size:1},{path:'x/old.txt',size:1},{path:'y/z.txt',size:1}],[{path:'x/a.js'}],{del:true,dir:'x'});
 eq('Eliminati solo nella cartella',dd2.deleted.join(),'x/old.txt');
+
+eq('Token fine-grained',tokenKind('github_pat_abc'),'fine-grained');eq('Token classico',tokenKind('ghp_abc'),'classico');eq('Token vuoto',tokenKind(''),'nessuno');eq('Token strano',tokenKind('xyz'),'sconosciuto');
+const sp=summarizePerms([{name:'a',private:true,has_pages:true,permissions:{push:true}},{name:'b',private:false,has_pages:false,permissions:{push:false}},{name:'c'}]);
+eq('Perm totale',sp.total,3);eq('Perm private',sp.private,1);eq('Perm push',sp.push,1);eq('Perm senza scrittura',sp.noPush.join(),'b,c');eq('Perm pages',sp.pages,1);
+if(typeof vaultCreate==='function'){
+const cr=await vaultCreate('password-lunga',{token:'ghp_segreto'},1000);const V=cr.vault;
+eq('Vault: token non in chiaro',JSON.stringify(V).includes('ghp_segreto'),false);
+eq('Vault: sblocco con password',(await vaultUnlockPassword(V,'password-lunga')).payload.token,'ghp_segreto');
+let err='';try{await vaultUnlockPassword(V,'sbagliata');}catch(e){err=e.message;}
+eq('Vault: password errata rifiutata',err,'Password errata');
+await vaultSave(V,cr.vk,{token:'nuovo'});
+eq('Vault: salvataggio token',(await vaultUnlockPassword(V,'password-lunga')).payload.token,'nuovo');
+await vaultChangePassword(V,cr.vk,'altra-password-1');
+let old='';try{await vaultUnlockPassword(V,'password-lunga');}catch(e){old=e.message;}
+eq('Vault: vecchia password non vale più',old,'Password errata');
+eq('Vault: nuova password',(await vaultUnlockPassword(V,'altra-password-1')).payload.token,'nuovo');
+const prf=new Uint8Array(32).fill(7);await vaultAddBio(V,cr.vk,'cred1','salt1',prf);
+eq('Vault: sblocco biometrico',(await vaultUnlockBio(V,prf)).payload.token,'nuovo');
+let be='';try{await vaultUnlockBio(V,new Uint8Array(32).fill(9));}catch(e){be=e.message;}
+eq('Vault: biometria sbagliata rifiutata',be,'Biometria non valida');
+const eb=await encryptBackup('backup-pw-1','{"a":1,"nota":"segreta"}',1000);
+eq('Backup: cifrato',JSON.stringify(eb).includes('segreta'),false);
+eq('Backup: decifrato',await decryptBackup('backup-pw-1',eb),'{"a":1,"nota":"segreta"}');
+let bk='';try{await decryptBackup('no',eb);}catch(e){bk=e.message;}
+eq('Backup: password errata',bk,'Password del backup errata');
+}
 return R;}
 if(typeof module!=='undefined')module.exports={runTests};

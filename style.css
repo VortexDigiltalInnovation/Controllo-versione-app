@@ -54,3 +54,16 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .tile-mark{position:absolute;font-size:.9rem}.tile-mark.tl{top:.3rem;left:.4rem}.tile-mark.tr{top:.3rem;right:.4rem}.tile-mark.bl{bottom:.3rem;left:.4rem}
 .tile-info{position:absolute;bottom:.1rem;right:.1rem;background:transparent;color:var(--muted);padding:0;min-width:44px;min-height:44px;font-size:.9rem}
 progress{accent-color:var(--accent)}
+
+.nav{display:flex;gap:.5rem;margin-bottom:1rem}.nav button.active{background:var(--accent);color:#0f172a;border-color:var(--accent)}
+#connPage input,#connPage select{width:100%;margin:.35rem 0}
+.checks{list-style:none;padding:0;margin:.8rem 0;display:flex;flex-direction:column;gap:.35rem;font-size:.88rem}
+.checks li{background:#0f172a;border-left:3px solid var(--border);padding:.45rem .6rem;border-radius:6px}
+.checks .ck-ok{border-left-color:#10b981}.checks .ck-ko{border-left-color:#ef4444}.checks .ck-wr{border-left-color:#f59e0b}
+
+#lockScreen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem}
+.lock-box{width:min(380px,100%);display:flex;flex-direction:column;gap:.6rem;text-align:center}
+.lock-box .logo{width:72px;height:72px;margin:0 auto;border-radius:18px}
+.lock-box input{width:100%}.lock-msg{color:#fca5a5;min-height:1.2em;margin:0;font-size:.9rem}
+.lock-box a{color:var(--muted);font-size:.85rem}
+body.locked .container{visibility:hidden}

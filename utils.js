@@ -97,4 +97,9 @@ for(const t of targets)(ex.has(t.path)?overwritten:added).push(t.path);
 if(opts.del){const dir=(opts.dir||'').replace(/^\/+|\/+$/g,''),pre=dir?dir+'/':'';
 for(const p of ex.keys())if(p.startsWith(pre)&&!tset.has(p))deleted.push(p);}
 return{added,overwritten,deleted};}
-if(typeof module!=='undefined')module.exports={diffPlan,toB64,pickLogo,parseZip,extractZipEntry,usableZipEntries,unsafePath,commonRoot,esc,norm,fromJson,fromText,fromName,parseBy,cfgVersion,friendlyError,crc32,makeZip};
+function tokenKind(t){t=String(t||'').trim();if(!t)return 'nessuno';if(t.startsWith('github_pat_'))return 'fine-grained';if(/^gh[pousr]_/.test(t))return t.startsWith('ghp_')?'classico':'app/OAuth';return 'sconosciuto';}
+function summarizePerms(repos){
+const s={total:repos.length,private:0,push:0,pages:0,noPush:[]};
+for(const r of repos){if(r.private)s.private++;if(r.has_pages)s.pages++;if(r.permissions&&r.permissions.push)s.push++;else s.noPush.push(r.name);}
+return s;}
+if(typeof module!=='undefined')module.exports={tokenKind,summarizePerms,diffPlan,toB64,pickLogo,parseZip,extractZipEntry,usableZipEntries,unsafePath,commonRoot,esc,norm,fromJson,fromText,fromName,parseBy,cfgVersion,friendlyError,crc32,makeZip};

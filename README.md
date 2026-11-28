@@ -48,3 +48,18 @@ Nota: nella tua dashboard puoi aprire il pulsante 🔍 per vedere i log di ogni 
 ## v28
 - Aggiornamento intelligente: se una repository non ha nuovi commit (pushed_at invariato) e la cache ha meno di 15 minuti, riusa i dati senza rifare decine di richieste API. "Aggiorna tutto" forza una scansione completa.
 - Test dell'interfaccia: `node tests/smoke.js` simula GitHub e verifica rilevamento versione, caricamento ZIP con eliminazioni e annullamento. Test delle funzioni pure: apri tests.html o `node` con tests.js.
+
+## v29
+- Pagina 🔌 Connettori (anche via #connettori e scorciatoia Android): collegamento a GitHub con account, tipo di account e token; "Collega e verifica" controlla autenticazione, lettura repository, scrittura indicativa, Pages e limite API. Opzione "Ricorda il token su questo dispositivo" (disattivata di default). "Scollega" rimuove il token.
+- Modalità "Solo preferiti": mostra e aggiorna soltanto i preferiti (meno richieste API). "Aggiorna preferiti" rilegge solo quelli.
+
+## v30 - Sicurezza
+- All'avvio la dashboard e bloccata: al primo avvio scegli una password (minimo 8 caratteri); il token GitHub esistente viene migrato nel "vault" cifrato e rimosso dal browser in chiaro.
+- Cifratura: AES-GCM 256 con chiave casuale (VK); la VK e protetta dalla password (PBKDF2-SHA256, 600.000 iterazioni) e, se attivi la biometria, anche da una chiave derivata con WebAuthn PRF.
+- Sblocco biometrico: disponibile solo se il dispositivo supporta l'estensione PRF; altrimenti resta la password.
+- Blocco automatico dopo 1/5/15/30 minuti di inattivita o con l'app in background; pulsante "Blocca".
+- Tentativi errati: attesa crescente dopo 3 errori (salvata nel browser).
+- Backup cifrabile con password. Il token non e mai incluso nei backup.
+- Password dimenticata: "Reimposta" cancella il vault (e quindi il token); note, preferiti e loghi restano.
+- Limiti: sito statico, quindi la protezione si basa sulla cifratura del token; resta il rischio di codice malevolo se la repository della dashboard venisse compromessa (usa 2FA e nessuna dipendenza esterna).
+- Test: `node tests/smoke.js` (flusso completo) e `node tests/security.js` (blocco, tentativi errati, migrazione del token).
