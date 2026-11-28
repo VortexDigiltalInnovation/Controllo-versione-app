@@ -1,8 +1,16 @@
-# PWA Control Center v15
+# PWA Control Center v16
 
-Dashboard centralizzata per monitorare e avviare tutte le tue PWA pubblicate su GitHub Pages.
+Dashboard per monitorare e avviare tutte le tue PWA pubblicate su GitHub Pages.
 
-## Installazione rapida
-1. Carica tutti i file di questa cartella (`index.html`, `manifest.json`, `sw.js`, `icon.svg`) nella repository GitHub della dashboard.
-2. Attiva **GitHub Pages** in *Settings -> Pages*.
-3. Apri la dashboard online, inserisci il tuo **Username GitHub** (e il **Token** se hai repository private) e clicca **Salva**.
+## Installazione
+1. Carica `index.html`, `manifest.json`, `sw.js`, `icon.svg` nella repository della dashboard.
+2. Attiva GitHub Pages in Settings -> Pages.
+3. Apri la dashboard, inserisci username o organizzazione (token facoltativo, per repo private) e premi Salva.
+
+## Novita v16
+- Paginazione repository (fino a 300), supporto organizzazioni.
+- Rilevamento versione piu preciso (version.json, manifest, sw.js, release, file).
+- Escaping HTML, token solo in sessionStorage.
+- Caricamento parallelo, service worker con fallback offline.
+
+Suggerimento: aggiungi `version.json` ({"version":"1.0"}) in ogni PWA per una lettura sempre affidabile.
