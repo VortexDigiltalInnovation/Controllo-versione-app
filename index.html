@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PWA Control Center v16</title>
+<title>PWA Control Center v17</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0f172a">
@@ -36,7 +36,7 @@ button.secondary{background:var(--card);color:var(--text);border:1px solid var(-
 <body>
 <div class="container">
 <header>
-<h1>🚀 PWA Control Center <span class="v-tag">v16.0</span></h1>
+<h1>🚀 PWA Control Center <span class="v-tag">v17.0</span></h1>
 <div class="controls">
 <input type="text" id="userInput" placeholder="Username oppure organizzazione GitHub">
 <select id="accountType"><option value="auto">Rileva automaticamente</option><option value="user">Utente</option><option value="org">Organizzazione</option></select>
@@ -47,7 +47,7 @@ button.secondary{background:var(--card);color:var(--text);border:1px solid var(-
 </div>
 </header>
 <div id="alertBox" class="alert"></div>
-<div class="notice">Il token, se inserito, resta solo nella sessione corrente del browser e viene inviato solo a GitHub.</div>
+<div class="notice">v17 rileva anche i siti GitHub Pages pubblicati tramite API Pages, custom domain e repository senza flag has_pages.</div>
 <div class="toolbar">
 <input type="text" id="searchInput" class="search-box" placeholder="🔍 Filtra app per nome..." oninput="filterCards()">
 <div class="stats" id="statsLabel">In attesa di configurazione...</div>
@@ -127,7 +127,7 @@ const kinds=type==='org'?['orgs']:type==='user'?['users']:['users','orgs'];
 for(const kind of kinds){
 try{
 let repos=[];
-for(let page=1;page<=3;page++){
+for(let page=1;page<=5;page++){
 const more=await fetchJson(`https://api.github.com/${kind}/${encodeURIComponent(account)}/repos?per_page=100&sort=updated&type=all&page=${page}`);
 if(!Array.isArray(more)||!more.length)break;
 repos=repos.concat(more);if(more.length<100)break;}
@@ -136,8 +136,14 @@ return repos;
 return [];}
 async function buildCard(repo){
 const owner=repo.owner.login;
-const liveUrl=repo.homepage&&repo.homepage.startsWith('http')?repo.homepage:`https://${owner}.github.io/${repo.name}/`;
-const logs=[`Repo: ${owner}/${repo.name}`,`Live URL: ${liveUrl}`,`Branch: ${repo.default_branch}`];
+let liveUrl=repo.homepage&&repo.homepage.startsWith('http')?repo.homepage:null;
+const logs=[`Repo: ${owner}/${repo.name}`,`has_pages: ${repo.has_pages}`];
+if(!liveUrl){
+try{
+const pages=await fetchJson(`https://api.github.com/repos/${owner}/${repo.name}/pages`);
+if(pages&&pages.html_url){liveUrl=pages.html_url;logs.push(`[Pages API] URL: ${liveUrl}`);if(pages.cname)logs.push(`[Pages API] Custom domain: ${pages.cname}`);}
+}catch(e){logs.push(`[Pages API] ${e.message}`);}}
+if(!liveUrl)liveUrl=`https://${owner}.github.io/${repo.name}/`;
 let commitDate='N/D',commitMsg='Nessun messaggio disponibile',commitSha='0000000';
 try{const commits=await fetchJson(`https://api.github.com/repos/${owner}/${repo.name}/commits?per_page=1`);
 if(commits&&commits.length){commitDate=new Date(commits[0].commit.author.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});commitMsg=commits[0].commit.message;commitSha=commits[0].sha;}}
@@ -169,15 +175,15 @@ if(!account){statsEl.textContent='Inserisci username oppure organizzazione GitHu
 isLoading=true;alertEl.style.display='none';gridEl.innerHTML='';statsEl.textContent='Scansione repository in corso...';
 try{
 const repos=await listRepos(account,typeEl.value);
-const seen=new Set();const unique=repos.filter(r=>r.has_pages&&!seen.has(r.id)&&seen.add(r.id));
-statsEl.textContent=`${unique.length} app con GitHub Pages attivo`;
-if(!unique.length){gridEl.innerHTML='<p style="color:#94a3b8">Nessuna repository con GitHub Pages attivo trovata.</p>';return;}
+const seen=new Set();const unique=repos.filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true;});
+statsEl.textContent=`${unique.length} repository trovate. Verifica Pages...`;
+if(!unique.length){gridEl.innerHTML='<p style="color:#94a3b8">Nessuna repository trovata.</p>';return;}
 let done=0;
 const queue=[...unique];
-async function worker(){while(queue.length){const repo=queue.shift();try{gridEl.appendChild(await buildCard(repo));}catch(e){console.error(e);}done++;statsEl.textContent=`${done}/${unique.length} app analizzate`;}}
-await Promise.all([worker(),worker(),worker(),worker()]);
+async function worker(){while(queue.length){const repo=queue.shift();try{gridEl.appendChild(await buildCard(repo));}catch(e){console.error(e);}done++;statsEl.textContent=`${done}/${unique.length} repository analizzate`;}}
+await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
 statsEl.textContent=`${unique.length} app caricate`;
-}catch(err){alertEl.textContent=`Errore GitHub: ${err.message}. Verifica lo username o inserisci un token.`;alertEl.style.display='block';statsEl.textContent='Errore caricamento';}
+}catch(err){alertEl.textContent=`Errore GitHub: ${err.message}. Per leggere l'API Pages e le repo private inserisci un token.`;alertEl.style.display='block';statsEl.textContent='Errore caricamento';}
 finally{isLoading=false;}}
 if(userEl.value)loadAll();
 </script>
