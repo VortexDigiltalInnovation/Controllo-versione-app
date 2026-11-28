@@ -1,7 +1,7 @@
 {
   "name": "PWA Control Center",
-  "short_name": "PWA Center",
-  "description": "Dashboard centrale per monitorare e avviare tutte le tue PWA pubblicate su GitHub Pages.",
+  "short_name": "PWA Admin",
+  "version": "15.0.0",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
