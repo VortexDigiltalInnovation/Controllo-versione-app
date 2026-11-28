@@ -1,15 +1,10 @@
-# PWA Control Center
+# PWA Control Center (v4)
 
-Dashboard installabile (PWA) per monitorare in tempo reale tutte le tue applicazioni pubblicate su GitHub Pages.
+Dashboard installabile per monitorare versioni, stato dei deploy e link rapidi di tutte le tue PWA pubblicate su GitHub Pages.
 
-## Funzionalità
-- **Rilevamento automatico delle app:** individua tutte le repository del tuo account con GitHub Pages attivo.
-- **Lettura universale della versione:** controlla in sequenza `version.json`, `manifest.webmanifest`, `manifest.json`, GitHub Releases, `package.json`, `sw.js` e il testo HTML pubblicato.
-- **Stato deploy:** mostra l'esito dell'ultima GitHub Action di pubblicazione.
-- **Installabile come app:** supporta l'installazione su smartphone e desktop.
-
-## Come pubblicarla
+## Come pubblicarla su GitHub Pages
 1. Crea una nuova repository su GitHub (es. `pwa-dashboard`).
-2. Carica tutti i file contenuti in questo archivio (`index.html`, `manifest.json`, `sw.js`, `icon.svg`, `README.md`).
-3. Vai su **Settings -> Pages**, seleziona il branch `main` e clicca **Save**.
-4. Apri l'URL generato, inserisci il tuo **Username GitHub** e clicca **Salva e Aggiorna**.
+2. Carica tutti i file contenuti in questo archivio (`index.html`, `manifest.json`, `sw.js`, `icon.svg`).
+3. Vai su **Settings -> Pages** nella repository, seleziona il branch `main` (cartella `/root`) e clicca **Save**.
+4. Apri l'URL generato da GitHub Pages (es. `https://tuo-username.github.io/pwa-dashboard/`) dal browser.
+5. Inserisci il tuo **Username GitHub** (e opzionalmente un **Personal Access Token** con permesso `repo`) e clicca **Salva e Aggiorna**.
