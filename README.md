@@ -1,10 +1,10 @@
-# PWA Control Center (v4)
+# PWA Control Center (v7)
 
-Dashboard installabile per monitorare versioni, stato dei deploy e link rapidi di tutte le tue PWA pubblicate su GitHub Pages.
+Dashboard installabile come PWA per monitorare le versioni e avviare rapidamente tutte le tue applicazioni web pubblicate su GitHub Pages.
 
-## Come pubblicarla su GitHub Pages
-1. Crea una nuova repository su GitHub (es. `pwa-dashboard`).
-2. Carica tutti i file contenuti in questo archivio (`index.html`, `manifest.json`, `sw.js`, `icon.svg`).
-3. Vai su **Settings -> Pages** nella repository, seleziona il branch `main` (cartella `/root`) e clicca **Save**.
-4. Apri l'URL generato da GitHub Pages (es. `https://tuo-username.github.io/pwa-dashboard/`) dal browser.
-5. Inserisci il tuo **Username GitHub** (e opzionalmente un **Personal Access Token** con permesso `repo`) e clicca **Salva e Aggiorna**.
+## Installazione su GitHub Pages
+1. Estrai tutti i file di questo archivio (`index.html`, `manifest.json`, `sw.js`, `icon.svg`, `README.md`).
+2. Caricali nella root della tua repository GitHub.
+3. Vai su **Settings -> Pages** e attiva la pubblicazione dal branch `main`.
+4. Apri l'URL `https://<tuo-username>.github.io/<nome-repo>/` dal browser.
+5. Inserisci il tuo **Username GitHub** (e un eventuale **Personal Access Token** con permesso `repo` se hai repository private).

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pwa-control-center-v4';
+const CACHE_NAME = 'pwa-control-center-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,7 @@ const ASSETS = [
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
   );
 });
 
@@ -23,18 +23,11 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  if (url.origin === location.origin) {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          return res;
-        })
-        .catch(() => caches.match(event.request))
-    );
-  } else {
+  if (event.request.url.includes('api.github.com') || event.request.url.includes('github.io')) {
     event.respondWith(fetch(event.request));
+    return;
   }
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match(event.request))
+  );
 });
