@@ -19,12 +19,10 @@
             --success-text: #34d399;
             --warn-bg: #78350f;
             --warn-text: #fbbf24;
-            --err-bg: #7f1d1d;
-            --err-text: #fca5a5;
         }
         * { box-sizing: border-box; }
         body {
-            font-family: system-ui, -apple-system, sans-serif;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: var(--bg);
             color: var(--text);
             padding: 1.25rem;
@@ -48,23 +46,25 @@
             background: var(--card);
             border: 1px solid var(--border);
             color: var(--text);
-            padding: 0.6rem 0.75rem;
+            padding: 0.55rem 0.75rem;
             border-radius: 8px;
             font-size: 0.9rem;
             flex: 1;
             min-width: 140px;
         }
+        input:focus { outline: 2px solid var(--accent); border-color: transparent; }
         button {
             background: var(--accent);
             color: #0f172a;
             border: none;
-            padding: 0.6rem 1rem;
+            padding: 0.55rem 1rem;
             border-radius: 8px;
             font-weight: 700;
             cursor: pointer;
             font-size: 0.9rem;
             white-space: nowrap;
         }
+        button:hover { opacity: 0.9; }
         button.secondary {
             background: var(--card);
             color: var(--text);
@@ -78,12 +78,11 @@
             gap: 0.75rem;
             margin-bottom: 1.25rem;
         }
-        .search-box { max-width: 300px; }
-        .status-bar { font-size: 0.85rem; color: var(--muted); }
+        .stats { font-size: 0.85rem; color: var(--muted); }
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 1rem;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 1.25rem;
         }
         .card {
             background: var(--card);
@@ -93,60 +92,80 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 0.85rem;
+            transition: transform 0.15s ease, border-color 0.15s ease;
         }
+        .card:hover { border-color: var(--accent); }
         .card-title-link {
             text-decoration: none;
             color: var(--accent);
-            font-size: 1.2rem;
-            font-weight: 700;
-            word-break: break-word;
-            display: block;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-bottom: 0.75rem;
         }
-        .card-title-link:hover { text-decoration: underline; }
-        .badges { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
+        .card-title-link h2 {
+            margin: 0;
+            font-size: 1.25rem;
+            word-break: break-word;
+        }
+        .badges { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
         .badge {
             padding: 0.25rem 0.55rem;
             border-radius: 6px;
             font-size: 0.78rem;
             font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
         }
-        .badge-version { background: #0284c7; color: #ffffff; }
-        .badge-source { background: #334155; color: #cbd5e1; font-weight: 500; }
-        .badge-private { background: var(--warn-bg); color: var(--warn-text); }
-        .badge-public { background: var(--success-bg); color: var(--success-text); }
-        .info { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0; line-height: 1.4; }
+        .version-badge { background: #0284c7; color: #ffffff; }
+        .source-badge { background: #334155; color: #cbd5e1; font-weight: 500; }
+        .success { background: var(--success-bg); color: var(--success-text); }
+        .warning { background: var(--warn-bg); color: var(--warn-text); }
+        .info { color: var(--muted); font-size: 0.85rem; margin: 0.3rem 0; }
         .commit-msg {
-            color: #cbd5e1;
+            color: var(--text);
             background: #0f172a;
-            padding: 0.55rem 0.7rem;
-            border-radius: 6px;
-            font-size: 0.82rem;
+            padding: 0.6rem;
+            border-radius: 8px;
+            margin: 0.75rem 0;
+            font-size: 0.83rem;
+            border: 1px solid #1e293b;
             word-break: break-word;
         }
         .actions {
             display: flex;
-            gap: 0.5rem;
-            padding-top: 0.75rem;
+            gap: 0.6rem;
+            margin-top: 1rem;
+            padding-top: 0.85rem;
             border-top: 1px solid var(--border);
         }
         .actions a {
-            flex: 1;
             text-align: center;
-            padding: 0.65rem 0.5rem;
+            padding: 0.6rem;
             border-radius: 8px;
             text-decoration: none;
             font-size: 0.9rem;
             font-weight: 700;
+            transition: opacity 0.15s;
         }
-        .btn-launch { background: var(--accent); color: #0f172a; flex: 1.6 !important; }
-        .btn-code { background: #334155; color: var(--text); }
+        .actions a:hover { opacity: 0.9; }
+        .btn-launch {
+            flex: 2;
+            background: var(--accent);
+            color: #0f172a;
+        }
+        .btn-repo {
+            flex: 1;
+            background: #334155;
+            color: var(--text);
+        }
         .error-box {
-            background: var(--err-bg);
-            color: var(--err-text);
-            padding: 0.9rem;
+            background: #7f1d1d;
+            color: #fecaca;
+            padding: 1rem;
             border-radius: 8px;
-            margin-bottom: 1rem;
+            margin-bottom: 1.25rem;
             display: none;
             font-size: 0.9rem;
         }
@@ -157,23 +176,23 @@
 <header>
     <h1>🚀 PWA Control Center</h1>
     <div class="controls">
-        <input type="text" id="usernameInput" placeholder="Username GitHub">
-        <input type="password" id="tokenInput" placeholder="Token GitHub (opzionale)">
-        <button onclick="saveAndReload()">Salva e Aggiorna</button>
+        <input type="text" id="usernameInput" placeholder="Username GitHub" autocomplete="off">
+        <input type="password" id="tokenInput" placeholder="Token GitHub (opzionale)" autocomplete="off">
+        <button onclick="saveAndLoad()">Salva e Aggiorna</button>
     </div>
 </header>
 
 <div id="errorBox" class="error-box"></div>
 
-<div class="toolbar">
-    <div class="status-bar" id="statusBar">Inserisci il tuo username GitHub per iniziare.</div>
-    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <input type="text" id="searchInput" class="search-box" placeholder="🔍 Filtra app..." oninput="filterCards()">
+<div class="toolbar" id="toolbar" style="display:none;">
+    <input type="text" id="searchInput" placeholder="🔍 Filtra app per nome..." oninput="filterCards()" style="max-width: 300px;">
+    <div style="display:flex; align-items:center; gap:0.75rem;">
+        <span class="stats" id="statsText"></span>
         <button class="secondary" onclick="loadDashboard(true)">↻ Forza aggiornamento</button>
     </div>
 </div>
 
-<div class="grid" id="dashboard"></div>
+<div class="grid" id="dashboard">Inserisci il tuo username GitHub in alto e clicca su "Salva e Aggiorna".</div>
 
 <script>
     if ('serviceWorker' in navigator) {
@@ -184,241 +203,237 @@
     const tokenEl = document.getElementById('tokenInput');
     const dashEl = document.getElementById('dashboard');
     const errEl = document.getElementById('errorBox');
-    const statusEl = document.getElementById('statusBar');
+    const toolbarEl = document.getElementById('toolbar');
+    const statsEl = document.getElementById('statsText');
 
     userEl.value = localStorage.getItem('gh_user') || '';
     tokenEl.value = localStorage.getItem('gh_token') || '';
 
-    function saveAndReload() {
+    let isLoading = false;
+
+    function saveAndLoad() {
         localStorage.setItem('gh_user', userEl.value.trim());
         localStorage.setItem('gh_token', tokenEl.value.trim());
         loadDashboard(true);
     }
 
-    function getAuthHeaders() {
+    function getHeaders(acceptRaw = false) {
         const token = tokenEl.value.trim();
-        if (!token) return {};
-        return { 'Authorization': token.startsWith('github_pat_') ? `Bearer ${token}` : `token ${token}` };
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        if (acceptRaw) headers['Accept'] = 'application/vnd.github.v3.raw';
+        return headers;
     }
 
-    async function fetchApiJSON(url) {
-        const res = await fetch(url, { headers: getAuthHeaders() });
+    async function fetchApiJson(url) {
+        const res = await fetch(url, { headers: getHeaders(false), cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
     }
 
-    // Estrae la versione da qualsiasi oggetto JSON (es. {"version": "1.2.3"}, {"appVersion": "..."}, {"v": "..."})
-    function extractVersionFromObject(obj) {
-        if (!obj || typeof obj !== 'object') return null;
-        const keys = ['version', 'appVersion', 'app_version', 'ver', 'v', 'buildVersion', 'release'];
-        for (const k of keys) {
-            if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== '') {
-                return String(obj[k]).trim();
-            }
-        }
-        // Cerca anche al primo livello nidificato
-        for (const val of Object.values(obj)) {
-            if (val && typeof val === 'object') {
-                for (const k of keys) {
-                    if (val[k] !== undefined && val[k] !== null && String(val[k]).trim() !== '') {
-                        return String(val[k]).trim();
-                    }
-                }
-            }
-        }
-        return null;
+    async function fetchRepoFile(owner, repo, path) {
+        const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?t=${Date.now()}`;
+        const res = await fetch(url, { headers: getHeaders(true), cache: 'no-store' });
+        if (!res.ok) return null;
+        return res.text();
     }
 
-    function formatVersion(raw) {
-        if (!raw) return null;
-        const clean = String(raw).trim();
-        return /^v/i.test(clean) ? clean : `v${clean}`;
-    }
+    function extractVersionFromText(text) {
+        if (!text) return null;
+        // 1. Cerca nel testo visibile (rimuovendo tag HTML/CSS) pattern come "v40.1", "v2.67.0", "ver. 1.2"
+        const visibleText = text
+            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
+            .replace(/<[^>]+>/g, ' ');
+        
+        const visibleMatch = visibleText.match(/(?:v|ver\.?|versione?)\s*(\d+\.\d+(?:\.\d+)?)/i);
+        if (visibleMatch) return `v${visibleMatch[1]}`;
 
-    // Legge file direttamente dalle API GitHub (aggira CORS e funziona anche con repo PRIVATE se c'è il token)
-    async function fetchRepoFileText(owner, repoName, filePath, branch) {
-        try {
-            const url = `https://api.github.com/repos/${owner}/${repoName}/contents/${filePath}?ref=${encodeURIComponent(branch)}`;
-            const res = await fetch(url, {
-                headers: {
-                    ...getAuthHeaders(),
-                    'Accept': 'application/vnd.github.raw+json'
-                }
-            });
-            if (res.ok) return await res.text();
-        } catch (e) {}
-
-        // Tentativo secondario sul sito pubblico GitHub Pages
-        try {
-            const pubRes = await fetch(`https://${owner.toLowerCase()}.github.io/${repoName}/${filePath}?t=${Date.now()}`);
-            if (pubRes.ok) return await pubRes.text();
-        } catch (e) {}
+        // 2. Cerca variabili JS comuni come APP_VERSION = "40.1" o version: "v40.1"
+        const jsMatch = text.match(/(?:APP_VERSION|VERSION|appVersion|version)\s*[:=]\s*['"`]v?(\d+\.\d+(?:\.\d+)?)['"`]/i);
+        if (jsMatch) return `v${jsMatch[1]}`;
 
         return null;
     }
 
-    async function detectVersion(owner, repoName, branch, shortSha) {
-        // 1. Controlla version.json (es. Stylista)
-        const versionJsonText = await fetchRepoFileText(owner, repoName, 'version.json', branch);
+    async function detectVersion(owner, repo, branch, sha) {
+        // 1. Controlla version.json
+        const versionJsonText = await fetchRepoFile(owner, repo, 'version.json');
         if (versionJsonText) {
             try {
                 const parsed = JSON.parse(versionJsonText);
-                const v = extractVersionFromObject(parsed);
-                if (v) return { version: formatVersion(v), source: 'version.json' };
+                const v = parsed.version || parsed.v || parsed.tag || parsed.appVersion;
+                if (v) return { label: String(v).startsWith('v') ? String(v) : `v${v}`, source: 'version.json' };
             } catch (e) {
-                const m = versionJsonText.match(/(\d+\.\d+(?:\.\d+)?)/);
-                if (m) return { version: `v${m[1]}`, source: 'version.json' };
+                const m = extractVersionFromText(versionJsonText);
+                if (m) return { label: m, source: 'version.json' };
             }
         }
 
-        // 2. Controlla manifest.webmanifest e manifest.json
-        for (const mf of ['manifest.webmanifest', 'manifest.json']) {
-            const mfText = await fetchRepoFileText(owner, repoName, mf, branch);
-            if (mfText) {
+        // 2. Controlla index.html (per app come Vortex-Study che hanno v40.1 nell'header HTML)
+        const indexHtmlText = await fetchRepoFile(owner, repo, 'index.html');
+        if (indexHtmlText) {
+            const vHtml = extractVersionFromText(indexHtmlText);
+            if (vHtml) return { label: vHtml, source: 'index.html' };
+        }
+
+        // 3. Controlla manifest.webmanifest e manifest.json
+        for (const mFile of ['manifest.webmanifest', 'manifest.json']) {
+            const mText = await fetchRepoFile(owner, repo, mFile);
+            if (mText) {
                 try {
-                    const parsed = JSON.parse(mfText);
-                    const v = extractVersionFromObject(parsed);
-                    if (v) return { version: formatVersion(v), source: mf };
+                    const parsed = JSON.parse(mText);
+                    if (parsed.version) {
+                        const v = String(parsed.version);
+                        return { label: v.startsWith('v') ? v : `v${v}`, source: mFile };
+                    }
                 } catch (e) {}
             }
         }
 
-        // 3. Controlla package.json
-        const pkgText = await fetchRepoFileText(owner, repoName, 'package.json', branch);
+        // 4. Controlla package.json
+        const pkgText = await fetchRepoFile(owner, repo, 'package.json');
         if (pkgText) {
             try {
                 const parsed = JSON.parse(pkgText);
-                if (parsed.version && parsed.version !== '0.0.0') {
-                    return { version: formatVersion(parsed.version), source: 'package.json' };
-                }
+                if (parsed.version) return { label: `v${parsed.version}`, source: 'package.json' };
             } catch (e) {}
         }
 
-        // 4. Controlla GitHub Releases
+        // 5. Controlla sw.js e js/app.js
+        for (const jsFile of ['sw.js', 'js/app.js', 'app.js', 'src/App.jsx', 'src/App.tsx']) {
+            const jsText = await fetchRepoFile(owner, repo, jsFile);
+            if (jsText) {
+                const vJs = extractVersionFromText(jsText);
+                if (vJs) return { label: vJs, source: jsFile };
+            }
+        }
+
+        // 6. Controlla GitHub Releases
         try {
-            const rel = await fetchApiJSON(`https://api.github.com/repos/${owner}/${repoName}/releases/latest`);
-            if (rel && rel.tag_name) return { version: formatVersion(rel.tag_name), source: 'Release' };
+            const rel = await fetchApiJson(`https://api.github.com/repos/${owner}/${repo}/releases/latest`);
+            if (rel && rel.tag_name) return { label: rel.tag_name, source: 'Release' };
         } catch (e) {}
 
-        // 5. Controlla sw.js (CACHE_NAME / VERSION)
-        const swText = await fetchRepoFileText(owner, repoName, 'sw.js', branch);
-        if (swText) {
-            const m = swText.match(/(?:version|cache[_-]?name|ver)\s*[:=]\s*['"`][^'"`]*?v?(\d+\.\d+(?:\.\d+)?)['"`]/i);
-            if (m) return { version: `v${m[1]}`, source: 'sw.js' };
-        }
-
-        // 6. Controlla index.html per stringhe vX.Y.Z vicine al logo/header
-        const htmlText = await fetchRepoFileText(owner, repoName, 'index.html', branch);
-        if (htmlText) {
-            const cleanText = htmlText
-                .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-                .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-                .replace(/<[^>]+>/g, ' ');
-            const m = cleanText.match(/(?:v|ver\.?|versione?)\s*(\d+\.\d+(?:\.\d+)?)/i);
-            if (m) return { version: `v${m[1]}`, source: 'index.html' };
-        }
-
-        // 7. Controlla js/app.js per costanti VERSION
-        const appJsText = await fetchRepoFileText(owner, repoName, 'js/app.js', branch);
-        if (appJsText) {
-            const m = appJsText.match(/(?:APP_VERSION|VERSION|version)\s*[:=]\s*['"`]v?(\d+\.\d+(?:\.\d+)?)['"`]/);
-            if (m) return { version: `v${m[1]}`, source: 'js/app.js' };
-        }
-
-        return { version: shortSha ? `build-${shortSha}` : 'N/D', source: 'commit' };
+        // 7. Fallback: commit hash
+        return { label: sha ? `build-${sha.substring(0, 7)}` : 'Online', source: 'commit' };
     }
 
     function filterCards() {
         const q = document.getElementById('searchInput').value.toLowerCase();
         document.querySelectorAll('.card').forEach(card => {
-            const name = card.dataset.name || '';
+            const name = card.dataset.name.toLowerCase();
             card.style.display = name.includes(q) ? 'flex' : 'none';
         });
     }
 
-    async function loadDashboard(force = false) {
+    async function loadDashboard(forceRefresh = false) {
+        if (isLoading) return;
         const inputUser = userEl.value.trim();
         const token = tokenEl.value.trim();
 
-        if (!inputUser && !token) {
-            statusEl.textContent = 'Inserisci il tuo username GitHub (o un Token) in alto.';
-            return;
-        }
+        if (!inputUser && !token) return;
 
+        isLoading = true;
         errEl.style.display = 'none';
-        statusEl.textContent = 'Caricamento repository...';
-        dashEl.innerHTML = '';
+        dashEl.innerHTML = '<p>Caricamento e analisi delle PWA in corso...</p>';
 
         try {
-            let repos = [];
+            let allRepos = [];
             if (token) {
-                const all = await fetchApiJSON(`https://api.github.com/user/repos?per_page=100&sort=updated&affiliation=owner`);
-                repos = all.filter(r => r.has_pages);
+                allRepos = await fetchApiJson(`https://api.github.com/user/repos?per_page=100&sort=updated&t=${Date.now()}`);
             } else {
-                const all = await fetchApiJSON(`https://api.github.com/users/${inputUser}/repos?per_page=100&sort=updated`);
-                repos = all.filter(r => r.has_pages);
+                allRepos = await fetchApiJson(`https://api.github.com/users/${inputUser}/repos?per_page=100&sort=updated&t=${Date.now()}`);
             }
 
-            if (repos.length === 0) {
-                statusEl.textContent = 'Nessuna app con GitHub Pages trovata.';
+            // Deduplica assoluta tramite ID univoco della repository
+            const uniqueMap = new Map();
+            for (const r of allRepos) {
+                if (r.has_pages && !uniqueMap.has(r.id)) {
+                    uniqueMap.set(r.id, r);
+                }
+            }
+            const pagesRepos = Array.from(uniqueMap.values());
+
+            if (pagesRepos.length === 0) {
+                dashEl.innerHTML = '<p>Nessuna repository con GitHub Pages attivo trovata.</p>';
+                toolbarEl.style.display = 'none';
+                isLoading = false;
                 return;
             }
 
-            statusEl.textContent = `${repos.length} app trovate`;
+            toolbarEl.style.display = 'flex';
+            statsEl.textContent = `${pagesRepos.length} app trovate`;
+            dashEl.innerHTML = '';
 
-            for (const repo of repos) {
+            for (const repo of pagesRepos) {
                 const owner = repo.owner.login;
                 const liveUrl = (repo.homepage && repo.homepage.startsWith('http'))
                     ? repo.homepage
-                    : `https://${owner.toLowerCase()}.github.io/${repo.name}/`;
+                    : `https://${owner}.github.io/${repo.name}/`;
                 const launchUrl = `${liveUrl}${liveUrl.includes('?') ? '&' : '?'}nocache=${Date.now()}`;
 
                 const card = document.createElement('div');
                 card.className = 'card';
-                card.dataset.name = repo.name.toLowerCase();
-                dashEl.appendChild(card);
-
-                // Recupera ultimo commit
-                let commitDate = '';
-                let commitMsg = '';
-                let shortSha = '';
-                try {
-                    const commits = await fetchApiJSON(`https://api.github.com/repos/${owner}/${repo.name}/commits?per_page=1`);
-                    if (Array.isArray(commits) && commits.length > 0) {
-                        shortSha = commits[0].sha.substring(0, 7);
-                        commitDate = new Date(commits[0].commit.author.date).toLocaleString('it-IT', {
-                            day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
-                        });
-                        commitMsg = commits[0].commit.message;
-                    }
-                } catch (e) {}
-
-                // Rileva versione direttamente dai file della repo
-                const verInfo = await detectVersion(owner, repo.name, repo.default_branch, shortSha);
-
+                card.dataset.name = repo.name;
                 card.innerHTML = `
                     <div>
-                        <a href="${launchUrl}" target="_blank" class="card-title-link">${repo.name} ↗</a>
+                        <a href="${launchUrl}" target="_blank" class="card-title-link">
+                            <h2>${repo.name} ↗</h2>
+                        </a>
                         <div class="badges">
-                            <span class="badge badge-version">🏷️ ${verInfo.version}</span>
-                            <span class="badge badge-source">da ${verInfo.source}</span>
-                            <span class="badge ${repo.private ? 'badge-private' : 'badge-public'}">
-                                ${repo.private ? '🔒 Privata' : '🌐 Pubblica'}
-                            </span>
+                            <span class="badge source-badge">Lettura versione...</span>
                         </div>
-                        ${commitDate ? `<p class="info" style="margin-top:0.65rem;">📅 Aggiornato: <strong>${commitDate}</strong></p>` : ''}
-                        ${commitMsg ? `<div class="commit-msg">${commitMsg}</div>` : ''}
                     </div>
                     <div class="actions">
                         <a href="${launchUrl}" target="_blank" class="btn-launch">🚀 Avvia App</a>
-                        <a href="${repo.html_url}" target="_blank" class="btn-code">Codice</a>
+                        <a href="${repo.html_url}" target="_blank" class="btn-repo">Codice</a>
                     </div>
                 `;
+                dashEl.appendChild(card);
+
+                // Caricamento asincrono dettagli
+                (async () => {
+                    let sha = '';
+                    let dateStr = new Date(repo.pushed_at || repo.updated_at).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+                    let commitMsg = repo.description || 'Nessuna descrizione';
+
+                    try {
+                        const commits = await fetchApiJson(`https://api.github.com/repos/${owner}/${repo.name}/commits?per_page=1&t=${Date.now()}`);
+                        if (Array.isArray(commits) && commits.length > 0) {
+                            sha = commits[0].sha;
+                            dateStr = new Date(commits[0].commit.author.date).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+                            commitMsg = commits[0].commit.message;
+                        }
+                    } catch (e) {}
+
+                    const verInfo = await detectVersion(owner, repo.name, repo.default_branch, sha);
+
+                    card.innerHTML = `
+                        <div>
+                            <a href="${launchUrl}" target="_blank" class="card-title-link">
+                                <h2>${repo.name} ↗</h2>
+                            </a>
+                            <div class="badges">
+                                <span class="badge version-badge">🏷️ ${verInfo.label}</span>
+                                <span class="badge source-badge">da ${verInfo.source}</span>
+                                <span class="badge ${repo.private ? 'warning' : 'success'}">${repo.private ? '🔒 Privata' : '🌐 Pubblica'}</span>
+                            </div>
+                            <p class="info">📅 Aggiornato: <strong>${dateStr}</strong></p>
+                            <div class="commit-msg">${commitMsg}</div>
+                        </div>
+                        <div class="actions">
+                            <a href="${launchUrl}" target="_blank" class="btn-launch">🚀 Avvia App</a>
+                            <a href="${repo.html_url}" target="_blank" class="btn-repo">Codice</a>
+                        </div>
+                    `;
+                })();
             }
         } catch (err) {
-            errEl.textContent = `Errore API GitHub: ${err.message}. Verifica username o inserisci un Token GitHub valido.`;
+            errEl.textContent = `Errore durante il caricamento: ${err.message}. Controlla lo username o inserisci un Token GitHub.`;
             errEl.style.display = 'block';
-            statusEl.textContent = 'Errore di caricamento.';
+            dashEl.innerHTML = '';
+        } finally {
+            isLoading = false;
         }
     }
 
