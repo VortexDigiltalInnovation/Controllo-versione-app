@@ -1,22 +1,16 @@
-# PWA Control Center v17
+# PWA Control Center v20
 
-## Correzione principale
-Ora la dashboard interroga anche l'API GitHub Pages (`/repos/{owner}/{repo}/pages`) per ogni repository.
-Così rileva siti pubblicati con:
-- GitHub Pages standard
-- Custom domain
-- Repository senza il flag `has_pages`
-- Pubblicazione da branch `gh-pages`, `main` o `master`
+## Correzione versioni VortexHub e Vortex Study
+La v20 legge:
+- APP_VERSION = '2.25.4' in VortexHub/index.html
+- VS_VERSION = '40.1' in Vortex_Study_PWA/vs/modules/math-lab.js
+- window.AlgorShell.version = '40.1' in vs/shell.js
+- VERSION = 'vortex-study-v40.1-aurora' in sw.js
+- VERSION = 'unica-v2-25-4' in sw.js
 
-## Importante
-Per usare l'API Pages su repository private serve un GitHub Personal Access Token.
-Inseriscilo nel campo Token; resta solo nella sessione del browser.
+## Versione manuale
+In ogni card puoi inserire la versione e premere "Salva versione".
+La versione manuale ha priorita ed e salvata solo nel browser.
 
 ## Installazione
-Carica questi file nella repository della dashboard:
-- index.html
-- manifest.json
-- sw.js
-- icon.svg
-
-Poi ripubblica GitHub Pages.
+Sostituisci index.html, manifest.json, sw.js e icon.svg, poi ripubblica GitHub Pages.
