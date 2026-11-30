@@ -1,24 +1,88 @@
 {
-  "name": "NEURA \u2014 Free AI English Tutor",
-  "short_name": "NEURA",
-  "description": "Tutor di inglese AI gratuito con conversazione vocale, pronuncia, lezioni e progressi.",
+  "name": "PWA Control Center",
+  "short_name": "PWA Admin",
+  "description": "Dashboard per monitorare e avviare le tue PWA su GitHub Pages",
+  "version": "32.0.0",
+  "id": "./",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#04060d",
-  "theme_color": "#04060d",
-  "lang": "it",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "icons/icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "icons/icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "App con problemi",
+      "short_name": "Problemi",
+      "url": "./index.html?filter=problems",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Preferiti",
+      "short_name": "Preferiti",
+      "url": "./index.html?filter=fav",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Connettori",
+      "short_name": "Connettori",
+      "url": "./index.html#connettori",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Impostazioni",
+      "short_name": "Impostazioni",
+      "url": "./index.html#impostazioni",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
