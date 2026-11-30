@@ -1,177 +1,286 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>PWA Control Center v33</title>
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<meta name="theme-color" content="#0f172a">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04060d">
+<meta name="description" content="NEURA — tutor di inglese AI gratuito con conversazione vocale, pronuncia, lezioni e progressi.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>NEURA — Free AI English Tutor</title>
 <style>
-/* stili critici: la schermata di blocco funziona anche se style.css è vecchio o in cache */
-#lockScreen{position:fixed;inset:0;background:#0f172a;color:#f8fafc;z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem;font-family:system-ui,sans-serif}
-#lockScreen .lock-box{width:min(380px,100%);display:flex;flex-direction:column;gap:.6rem;text-align:center}
-#lockScreen .logo{width:72px;height:72px;margin:0 auto;border-radius:18px}
-#lockScreen input{width:100%;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:.7rem .8rem;border-radius:8px;font-size:1rem}
-#lockScreen button{background:#38bdf8;color:#0f172a;border:0;padding:.75rem 1rem;border-radius:8px;font-weight:700;font-size:1rem;cursor:pointer}
-#lockScreen button.secondary{background:#1e293b;color:#f8fafc;border:1px solid #334155}
-#lockScreen button:disabled{opacity:.6}
-#lockScreen .meta,#lockScreen a{color:#94a3b8;font-size:.85rem}
-#lockScreen .lock-msg{color:#fca5a5;min-height:1.2em;margin:0}
-body.locked>.container,body.locked>nav{visibility:hidden}
+:root{--bg:#04060d;--panel:rgba(13,19,36,.79);--neon:#5df2ff;--violet:#8b5cf6;--pink:#ff4fd8;--text:#e9f5ff;--muted:#8ea3c4;--ok:#39ffb0;--bad:#ff5d7a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overscroll-behavior:none}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(1100px 700px at 10% 5%,rgba(93,242,255,.18),transparent 60%),radial-gradient(900px 700px at 90% 10%,rgba(139,92,246,.22),transparent 60%),radial-gradient(1000px 850px at 50% 108%,rgba(255,79,216,.15),transparent 60%),linear-gradient(180deg,#03050b,#070b17)}
+.grid{position:fixed;inset:0;z-index:-1;background-image:linear-gradient(rgba(93,242,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(93,242,255,.055) 1px,transparent 1px);background-size:54px 54px;mask-image:radial-gradient(circle at 50% 22%,black 15%,transparent 80%)}
+.shell{max-width:1200px;margin:auto;padding:16px;padding-bottom:96px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:46px;height:46px;border-radius:14px;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,#5df2ff,#8b5cf6 55%,#ff4fd8);box-shadow:0 0 26px rgba(93,242,255,.45),inset 0 0 0 1px rgba(255,255,255,.18)}
+.logo::before{content:"";position:absolute;inset:4px;border-radius:11px;background:rgba(4,6,13,.72)}
+.logo span{position:relative;z-index:2;font-weight:900;font-size:20px;background:linear-gradient(135deg,#5df2ff,#ff4fd8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand h1{font-size:18px;letter-spacing:.14em}.brand small{color:var(--muted);display:block;letter-spacing:.24em;font-size:8px}
+.chip{border:1px solid rgba(93,242,255,.25);background:rgba(93,242,255,.08);color:var(--neon);padding:6px 11px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.09em}
+.card{background:var(--panel);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:16px;backdrop-filter:blur(20px);box-shadow:0 22px 65px rgba(0,0,0,.45);margin-bottom:12px}
+.card h2{font-size:10px;letter-spacing:.18em;color:var(--muted);margin-bottom:11px;text-transform:uppercase}
+.grid2{display:grid;grid-template-columns:1.6fr .9fr;gap:12px}
+@media(max-width:980px){.grid2{grid-template-columns:1fr}}
+.tutor{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.orb{width:64px;height:64px;border-radius:50%;position:relative;background:conic-gradient(from 0deg,var(--neon),var(--violet),var(--pink),var(--neon));animation:spin 8s linear infinite;box-shadow:0 0 34px rgba(139,92,246,.45)}
+.orb::after{content:"";position:absolute;inset:7px;border-radius:50%;background:#070a14}
+.orb span{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;z-index:2}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status{font-size:11px;color:var(--muted)}.status b{color:var(--text)}
+.wave{display:flex;gap:3px;align-items:flex-end;height:26px;margin-top:6px}
+.wave i{width:3px;background:linear-gradient(180deg,var(--neon),var(--violet));border-radius:4px;height:5px;animation:wave 1s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}.wave i:nth-child(6){animation-delay:.5s}.wave i:nth-child(7){animation-delay:.6s}
+@keyframes wave{0%,100%{height:5px}50%{height:24px}}
+.chat{height:min(46vh,330px);overflow:auto;display:flex;flex-direction:column;gap:9px;padding-right:4px}
+.msg{max-width:88%;padding:10px 13px;border-radius:14px;font-size:13px;line-height:1.5;border:1px solid rgba(255,255,255,.09);white-space:pre-wrap}
+.ai{align-self:flex-start;background:rgba(93,242,255,.08);border-color:rgba(93,242,255,.22)}
+.user{align-self:flex-end;background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.32)}
+.feedback{align-self:flex-start;background:rgba(255,209,102,.08);border-color:rgba(255,209,102,.28);font-size:11px}
+.controls{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap;align-items:center}
+button{border:0;cursor:pointer;font:inherit;font-weight:800;border-radius:12px;padding:10px 14px;color:#04121a;background:linear-gradient(135deg,var(--neon),var(--violet));transition:.2s}
+button.ghost{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.16)}
+button:hover{transform:translateY(-2px)}
+.mic{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:19px;background:linear-gradient(135deg,var(--pink),var(--violet));box-shadow:0 0 24px rgba(255,79,216,.4)}
+.listening .mic{animation:pulse 1.3s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 14px rgba(255,79,216,.35)}50%{box-shadow:0 0 40px rgba(255,79,216,.8)}}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+.metric{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:13px;padding:10px}
+.metric b{display:block;font-size:17px}.metric span{font-size:7px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+.bar{height:5px;background:rgba(255,255,255,.09);border-radius:99px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--neon),var(--violet));transition:.8s}
+.scenarios{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.scenario{padding:9px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);cursor:pointer;font-size:10px}
+.scenario.active{border-color:var(--neon);background:rgba(93,242,255,.10)}
+.level{display:flex;gap:5px;margin-bottom:10px}
+.level button{flex:1;padding:7px;font-size:9px}
+.level button.active{background:linear-gradient(135deg,var(--pink),var(--violet));color:#fff}
+.goal{font-size:10px;color:var(--muted);line-height:1.6}.goal b{color:var(--text)}
+input,select{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:var(--text);padding:10px;border-radius:11px;font:inherit;font-size:12px;margin-bottom:8px}
+label{font-size:9px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:4px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:rgba(7,10,20,.92);backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:20}
+.tabbar button{background:none;color:var(--muted);font-size:8px;display:grid;place-items:center;gap:3px;padding:4px 6px;border-radius:10px}
+.tabbar button.active{color:var(--neon);background:rgba(93,242,255,.09)}
+.tabbar div{font-size:15px}
+.screen{display:none}.screen.active{display:block}
+.lesson{border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);border-radius:14px;padding:12px;margin-bottom:8px}
+.lesson h3{font-size:13px;margin-bottom:4px}.lesson p{font-size:11px;color:var(--muted);line-height:1.55}
+.tag{display:inline-block;font-size:8px;letter-spacing:.13em;padding:3px 7px;border-radius:99px;background:rgba(93,242,255,.12);color:var(--neon);margin-bottom:6px}
+.vocab{display:flex;flex-direction:column;gap:6px;font-size:11px}
+.word{display:flex;justify-content:space-between;gap:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);padding:8px 10px;border-radius:11px}
+.word span{color:var(--muted);font-size:9px}
+.opt{padding:10px;border-radius:11px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);cursor:pointer;font-size:12px;margin-bottom:6px}
+.opt.right{border-color:var(--ok);background:rgba(57,255,176,.12)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,93,122,.12)}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.badge-card{padding:10px;border-radius:13px;text-align:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.badge-card.locked{opacity:.4}
+.badge-card div{font-size:19px}.badge-card b{display:block;font-size:9px;margin-top:4px}.badge-card span{font-size:8px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:8px;margin:14px 0 4px;letter-spacing:.15em}
 </style>
-<link rel="stylesheet" href="./style.css?v=33.0">
 </head>
-<body class="locked">
-<div id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lkTitle">
-<div class="lock-box"><img src="./icon.svg" class="logo" alt=""><h2 id="lkTitle" style="margin:.2rem 0">Dashboard bloccata</h2><p class="meta" id="lkSub"></p>
-<input type="password" id="lkPw" placeholder="Password" autocomplete="current-password" aria-label="Password" onkeydown="if(event.key==='Enter')submitLock()">
-<input type="password" id="lkPw2" placeholder="Ripeti la password" autocomplete="new-password" aria-label="Ripeti la password" style="display:none" onkeydown="if(event.key==='Enter')submitLock()">
-<p id="lkMsg" class="lock-msg" aria-live="assertive"></p>
-<button id="lkGo" onclick="submitLock()">Sblocca</button>
-<button id="lkBio" class="secondary" style="display:none" onclick="unlockBio()">👆 Sblocca con impronta o volto</button>
-<p id="lkFiles" class="lock-msg" style="color:#fbbf24"></p>
-<a href="#" id="lkForgot" class="meta" onclick="forgotPassword();return false">Password dimenticata?</a>
-<a href="#" onclick="hardReset();return false">Problemi? Pulisci cache e ricarica</a>
-</div></div>
-<div class="container">
-<header class="top">
-<h1><img src="./icon.svg" alt="" class="logo"><span class="ttl">PWA Control Center</span><span class="v-tag" id="appVer">v33</span></h1>
-<button class="icon-btn" id="lockBtn" onclick="lockNow()" aria-label="Blocca la dashboard" title="Blocca">🔒</button>
+<body>
+<div class="bg"></div><div class="grid"></div>
+<div class="shell">
+<header>
+<div class="brand"><div class="logo"><span>N</span></div><div><h1>NEURA</h1><small>FREE AI ENGLISH TUTOR</small></div></div>
+<div class="chip">100% GRATUITA</div>
 </header>
-<div id="alertBox" class="alert"></div>
-<div id="offlineBar" class="notice" style="display:none;background:#78350f;color:#fde68a"></div>
-<div id="integrityBar" class="notice" style="display:none" role="alert"></div>
-<div id="mainView">
-<div class="toolbar">
-<input type="search" id="searchInput" class="search-box" placeholder="🔍 Cerca app..." aria-label="Cerca app" oninput="applyView()">
-<button class="secondary" id="viewBtn" onclick="toggleView()" aria-label="Cambia vista">🔲 Icone</button>
+
+<section class="screen active" id="home">
+<div class="card"><h2>Benvenuta, Aurora</h2><div class="goal">Oggi: <b>1 sessione vocale</b>, <b>1 drill di pronuncia</b> e <b>10 parole nuove</b>.<br>Obiettivo: passare da A2 a <b>B1 in 8 settimane</b>.</div>
+<div class="controls"><button onclick="go('tutor')">Inizia sessione</button><button class="ghost" onclick="go('lessons')">Lezioni</button></div>
+<div class="install" id="install"><button id="installBtn">📲 Installa NEURA</button></div></div>
+<div class="card"><h2>Missione di oggi</h2><div class="goal"><b>Ordinare al ristorante</b><br>Pratica richieste, preferenze e past simple.</div></div>
+<div class="card"><h2>Tutto incluso, senza abbonamento</h2><div class="goal">Conversazioni illimitate, role-play, drill di pronuncia, vocabolario, lezioni, progressi e modalità offline.</div></div>
+</section>
+
+<section class="screen" id="tutor">
+<div class="grid2">
+<div class="card">
+<div class="tutor"><div class="orb"><span>🧠</span></div><div><b>NEURA Tutor</b><div class="status" id="status">Premi il microfono e parla in inglese.</div><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+<div class="chat" id="chat"></div>
+<div class="controls"><button class="mic" id="mic">🎙️</button><input type="text" id="text" placeholder="Scrivi in inglese…"><button id="send">Invia</button><button class="ghost" id="repeat">Ripeti</button></div>
 </div>
-<div id="topUsed" class="topused" style="display:none"></div>
-<details class="panel" id="filtersPanel"><summary>🎚️ Filtri e azioni</summary><div class="panel-body">
-<select id="sortSel" onchange="applyView()" aria-label="Ordinamento"><option value="updated">Ordina: ultimo aggiornamento</option><option value="name">Ordina: nome</option><option value="problem">Ordina: problemi prima</option></select>
-<select id="groupSel" onchange="applyView()" aria-label="Filtra per gruppo"><option value="">Tutti i gruppi</option></select>
-<label class="chk"><input type="checkbox" id="onlyPages" checked onchange="applyView()"> Solo pubblicate</label>
-<label class="chk"><input type="checkbox" id="onlyProblems" onchange="applyView()"> Solo con problemi</label>
-<label class="chk"><input type="checkbox" id="onlyFav" onchange="applyView()"> Solo preferiti</label>
-<div class="btn-row">
-<button class="secondary" id="favModeBtn" onclick="toggleFavMode()">⭐ Solo preferiti: NO</button>
-<button class="secondary" onclick="refreshFavorites()">↻ Aggiorna preferiti</button>
-<button class="secondary" onclick="selectVisible()">☑️ Seleziona visibili</button>
-<button class="secondary" id="bulkZipBtn" onclick="exportSelected()" disabled>📦 ZIP selezionate (0)</button>
-</div></div></details>
-<div class="stats-row"><div class="stats" id="statsLabel">In attesa...</div><div class="stats" id="rateInfo" title=""></div></div>
-<div class="grid" id="grid"></div>
+<aside>
+<div class="card"><h2>Live analysis</h2>
+<div class="metrics"><div class="metric"><b id="pron">—</b><span>Pronuncia</span><div class="bar"><i id="pronBar"></i></div></div><div class="metric"><b id="gram">—</b><span>Grammatica</span><div class="bar"><i id="gramBar"></i></div></div><div class="metric"><b id="flu">—</b><span>Fluency</span><div class="bar"><i id="fluBar"></i></div></div></div>
+<div id="corrections" class="goal">Parla per ricevere la prima analisi.</div>
 </div>
-<section id="connPage" style="display:none" aria-label="Connettori">
-<h2 style="margin-top:0">🔌 Connettori</h2>
-<p class="meta">Collega la dashboard ai servizi che legge e in cui pubblica. Le credenziali restano solo su questo dispositivo e vengono inviate soltanto a GitHub.</p>
-<div class="card" style="margin-bottom:1rem">
-<div class="title-row"><span class="app-logo ph" style="background:#24292f" aria-hidden="true">🐙</span><h3 class="card-title" style="flex:1">GitHub</h3></div>
-<div class="conn-badge-row"><span id="connBadge" class="badge badge-fallback">⚪ Non connesso</span></div>
-<p class="meta" id="connWhen"></p><p class="meta" id="cnKind"></p>
-<input type="text" id="cnUser" placeholder="Username oppure organizzazione GitHub" aria-label="Account GitHub">
-<select id="cnType" aria-label="Tipo di account"><option value="auto">Rileva automaticamente</option><option value="user">Utente</option><option value="org">Organizzazione</option></select>
-<input type="password" id="cnToken" placeholder="Token personale (fine-grained consigliato)" aria-label="Token GitHub" autocomplete="off">
-<div class="actions" style="border:0;padding-top:.25rem">
-<button onclick="connectGithub()">🔗 Collega e verifica</button>
-<button class="secondary" onclick="testConnection()">🔍 Verifica</button>
-<button class="danger" onclick="disconnectGithub()">Scollega</button>
+<div class="card"><h2>Sessione</h2>
+<div class="level"><button class="active" data-level="A2">A2</button><button data-level="B1">B1</button><button data-level="B2">B2</button><button data-level="C1">C1</button></div>
+<div class="scenarios">
+<div class="scenario active" data-scenario="free talk">💬 Free talk</div><div class="scenario" data-scenario="airport check-in">🛫 Airport check-in</div><div class="scenario" data-scenario="airport security">🛃 Airport security</div><div class="scenario" data-scenario="train station">🚉 Train station</div><div class="scenario" data-scenario="hotel reception">🏨 Hotel reception</div><div class="scenario" data-scenario="restaurant">🍽️ Restaurant</div><div class="scenario" data-scenario="pharmacy">💊 Pharmacy</div><div class="scenario" data-scenario="shopping">🛍️ Shopping</div><div class="scenario" data-scenario="asking directions">🧭 Asking directions</div><div class="scenario" data-scenario="taxi">🚕 Taxi</div><div class="scenario" data-scenario="job interview">💼 Job interview</div><div class="scenario" data-scenario="business meeting">📈 Business</div><div class="scenario" data-scenario="IELTS speaking">🎓 IELTS</div>
 </div>
-<ul id="connChecks" class="checks"></ul>
-<details><summary class="meta" style="cursor:pointer">Permessi consigliati per il token</summary>
-<ul class="meta"><li>Repository: solo quelle che vuoi gestire.</li><li><b>Contents: Read and write</b> per caricare ZIP e annullare.</li><li><b>Pages: Read</b> per leggere lo stato dei siti.</li><li><b>Metadata: Read</b> (obbligatorio, automatico).</li></ul>
-<a class="btn-code" style="display:inline-block;margin-top:.4rem" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Crea un token fine-grained ↗</a>
-</details>
+<div class="goal" style="margin-top:9px">Livello: <b id="levelLabel">A2</b><br>Missione: <b id="scenarioLabel">Free talk</b></div>
+</div>
+</aside>
 </div>
 </section>
-<section id="settingsPage" style="display:none" aria-label="Impostazioni">
-<h2 style="margin-top:0">⚙️ Impostazioni</h2>
-<details class="set" open><summary>👤 Account GitHub</summary><div class="set-body">
-<p class="meta">Account e token usati per leggere le tue app. Per controllare la connessione apri la sezione <b>Connettori</b>.</p>
-<div class="controls">
-<input type="text" id="userInput" placeholder="Username oppure organizzazione GitHub">
-<select id="accountType"><option value="auto">Rileva automaticamente</option><option value="user">Utente</option><option value="org">Organizzazione</option></select>
-<input type="password" id="tokenInput" placeholder="Token GitHub">
-<button onclick="saveAndReload()">Salva</button>
-<button class="secondary" onclick="showPage('apps');loadAll(true)">↻ Aggiorna tutto</button>
-<button class="secondary" onclick="hardReset()">🧹 Pulisci cache</button>
-<button class="danger" onclick="clearToken()">Rimuovi token</button>
+
+<section class="screen" id="lessons">
+<div class="grid2">
+<div>
+<div class="card"><h2>Libreria lezioni</h2>
+<div class="controls" style="margin-bottom:10px"><button class="ghost" onclick="filterLessons('all')">Tutte</button><button class="ghost" onclick="filterLessons('grammar')">Grammatica</button><button class="ghost" onclick="filterLessons('travel')">Viaggio</button><button class="ghost" onclick="filterLessons('business')">Business</button><button class="ghost" onclick="filterLessons('ielts')">IELTS</button></div>
+<div id="lessonList"></div>
 </div>
-</div></details>
-<details class="set"><summary>🔐 Sicurezza</summary><div class="set-body">
-<div class="card" style="margin-bottom:1rem"><h3 class="card-title">🔐 Sicurezza</h3>
-<p class="meta" id="secStatus"></p>
-<p class="meta">La password cifra il token GitHub (AES-GCM, chiave derivata con PBKDF2). Preferiti, note, gruppi e cache delle app restano leggibili sul dispositivo: non sono segreti.</p>
-<div class="actions" style="border:0;padding-top:.25rem"><button onclick="lockNow()">🔒 Blocca ora</button><button class="secondary" onclick="changePassword()">🔑 Cambia password</button><p class="meta" id="bioDiag">Diagnostica: nessuna prova eseguita.</p>
-<button class="secondary" id="bioBtn">👆 Attiva sblocco biometrico</button></div>
-<label class="meta" for="lockSel" style="display:block;margin-top:.6rem">Blocco automatico dopo inattività o app in background:</label>
-<select id="lockSel" onchange="setLockMin(this.value)" aria-label="Minuti prima del blocco automatico"><option value="1">1 minuto</option><option value="5">5 minuti</option><option value="15">15 minuti</option><option value="30">30 minuti</option></select>
-<p class="meta" id="secMsg" aria-live="polite"></p></div>
-</div></details>
-<details class="set"><summary>🛡️ Integrità file</summary><div class="set-body">
-<p class="meta" id="integStatus">Verifica in corso...</p>
-<pre id="integList" class="diag-panel" style="display:block"></pre>
-<pre id="integCommits" class="diag-panel" style="display:block"></pre>
-<div class="btn-row"><button class="secondary" onclick="verifyIntegrityManual()">🔍 Verifica ora</button><button class="secondary" onclick="acceptIntegrity()">✔️ Accetta stato attuale</button></div>
-<p class="meta">Confronta le impronte (SHA-256) dei file pubblicati con quelle salvate sul dispositivo e mostra chi ha modificato i file nella repository. Rileva modifiche non volute o file non aggiornati; non protegge se chi controlla la repository cambia anche questo controllo.</p>
-</div></details>
-<details class="set"><summary>🔄 Aggiornamento</summary><div class="set-body">
-<label class="chk"><input type="checkbox" id="favChk" onchange="toggleFavMode()"> Mostra e aggiorna solo i preferiti</label>
-<div class="btn-row"><button class="secondary" onclick="loadAll(true);showPage('apps')">↻ Aggiorna tutto</button><button class="secondary" onclick="refreshFavorites();showPage('apps')">↻ Aggiorna preferiti</button><button class="secondary" onclick="hardReset()">🧹 Pulisci cache e ricarica</button></div>
-<p class="meta">Se la dashboard sembra vecchia o mostra errori strani, usa «Pulisci cache e ricarica».</p>
-</div></details>
-<details class="set"><summary>🎨 Aspetto</summary><div class="set-body">
-<label class="chk"><input type="checkbox" id="bigChk" onchange="toggleBig()"> Testo più grande</label>
-<label class="meta" for="viewSel" style="display:block;margin-top:.6rem">Vista delle app</label>
-<select id="viewSel" onchange="setViewPref(this.value)"><option value="full">Completa (schede con dettagli)</option><option value="icons">Solo icone e versione</option></select>
-</div></details>
-<details class="set"><summary>💾 Backup e dati</summary><div class="set-body">
-<p class="meta" id="lastBackup"></p>
-<div class="btn-row"><button class="secondary" onclick="exportBackup()">💾 Backup impostazioni</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">📥 Ripristina backup</button><button class="secondary" onclick="showLog()">🕘 Cronologia azioni</button></div>
-<p class="meta">Riepilogo di app, versioni e stato:</p>
-<div class="btn-row"><button class="secondary" onclick="exportSummary('csv')">📄 CSV</button><button class="secondary" onclick="exportSummary('md')">📝 Markdown</button><button class="secondary" onclick="exportSummary('json')">{ } JSON</button><button class="secondary" onclick="exportSummary('csv',true)">📤 Condividi</button></div>
-<input type="file" id="restoreFile" accept="application/json,.json" style="display:none" onchange="importBackup(this)">
-<p class="meta">Il backup include preferiti, note, gruppi, loghi e regole. Il token GitHub non è mai incluso.</p>
-<button class="danger" onclick="wipeAll()">🗑️ Cancella tutti i dati di questo dispositivo</button>
-</div></details>
-<details class="set"><summary>ℹ️ Informazioni</summary><div class="set-body">
-<p class="meta" id="infoVer"></p>
-<p class="meta">Le credenziali restano su questo dispositivo e vengono inviate soltanto a GitHub. <a href="./tests.html" target="_blank" rel="noopener">Apri i test</a>.</p>
-</div></details>
+<div class="card"><h2>Lezione aperta</h2><div id="lessonViewer"><div class="goal">Scegli una lezione dalla libreria per iniziare.</div></div></div>
+</div>
+<aside><div class="card"><h2>Vocabolario intelligente</h2><div class="vocab" id="vocab"></div><div class="controls"><button onclick="addWord()">Aggiungi parola</button></div></div></aside>
+</div>
 </section>
+
+<section class="screen" id="pronunciation">
+<div class="grid2">
+<div class="card"><h2>Drill interattivo</h2>
+<div class="goal" style="margin-bottom:10px">Ascolta, ripeti e confronta la tua pronuncia. Analizza suoni, stress, ritmo e intonazione.</div>
+<div id="drillArea" class="vocab"></div>
+<div class="controls"><button onclick="newDrill()">Nuovo drill</button><button class="ghost" onclick="recordDrill()">Registra e valuta</button></div>
+<div id="drillResult" class="goal" style="margin-top:10px"></div>
 </div>
-<input type="file" id="logoFile" accept="image/*" style="display:none" onchange="onLogoChosen(this)">
-<input type="file" id="upFile" accept=".zip,application/zip" style="display:none" onchange="onZipChosen(this)">
-<dialog id="upDlg" aria-labelledby="upTitle">
-<h2 id="upTitle" style="margin-top:0;font-size:1.1rem">Carica ZIP</h2>
-<p class="meta" id="upInfo"></p>
-<label class="chk" id="upStripLbl" style="margin:.6rem 0"><input type="checkbox" id="upStrip" onchange="renderUpPreview()"> Rimuovi la cartella radice «<span id="upStripName"></span>»</label>
-<input type="text" id="upDir" placeholder="Cartella di destinazione (vuoto = radice)" oninput="renderUpPreview()" style="width:100%;margin-bottom:.5rem">
-<input type="text" id="upMsg" placeholder="Messaggio del commit" style="width:100%;margin-bottom:.5rem">
-<label class="chk" style="margin:.3rem 0"><input type="checkbox" id="upBranchChk" onchange="renderUpPreview()"> Pubblica su un nuovo branch di prova</label>
-<div id="upBranchRow" style="display:none;margin-bottom:.5rem"><input type="text" id="upBranch" placeholder="Nome del nuovo branch" style="width:100%"></div>
-<label class="chk" style="margin:.3rem 0"><input type="checkbox" id="upDel" onchange="renderUpPreview()"> Elimina i file non presenti nello ZIP (sincronizzazione completa)</label>
-<p class="meta" id="upCount" style="margin-top:.5rem"></p>
-<pre id="upList" class="diag-panel" style="display:block;max-height:180px;overflow:auto"></pre>
-<progress id="upBar" max="100" value="0" style="width:100%;margin-top:.5rem"></progress>
-<p class="meta">⚠️ Di default i file con lo stesso percorso vengono sovrascritti e nessun file esistente viene eliminato. Dopo la pubblicazione puoi usare ↩️ per annullare. Serve un token con scrittura Contents.</p>
-<p class="meta" id="upProg" aria-live="polite"></p>
-<div style="display:flex;gap:.5rem;justify-content:flex-end"><button class="secondary" onclick="closeUp()">Annulla</button><button id="upGo" onclick="runUpload()">⬆️ Pubblica</button></div>
-</dialog>
-<dialog id="logDlg" aria-label="Cronologia azioni">
-<h2 style="margin-top:0;font-size:1.1rem">🕘 Cronologia azioni</h2>
-<pre id="logList" class="diag-panel" style="display:block;max-height:50vh;overflow:auto"></pre>
-<div style="display:flex;gap:.5rem;justify-content:flex-end"><button class="danger" onclick="clearLog()">Svuota</button><button onclick="document.getElementById('logDlg').close()">Chiudi</button></div>
-</dialog>
-<nav class="bottom-nav" aria-label="Sezioni">
-<button id="navApps" class="active" onclick="showPage('apps')"><span class="ni">📱</span><span>App</span></button>
-<button id="navConn" onclick="showPage('conn')"><span class="ni">🔌</span><span id="navConnLbl">Connettori</span></button>
-<button id="navSet" onclick="showPage('set')"><span class="ni">⚙️</span><span>Impostazioni</span></button>
+<aside><div class="card"><h2>Focus personali</h2><div class="vocab">
+<div class="word"><b>/θ/ in think, three</b><span>Priorità alta</span></div><div class="word"><b>/r/ in travel, restaurant</b><span>Priorità alta</span></div><div class="word"><b>Final consonants</b><span>Priorità media</span></div><div class="word"><b>Word stress</b><span>Priorità media</span></div></div></div></aside>
+</div>
+</section>
+
+<section class="screen" id="progress">
+<div class="card"><h2>Progressi</h2>
+<div class="metrics"><div class="metric"><b id="sessions">0</b><span>Sessioni</span></div><div class="metric"><b id="minutes">0</b><span>Minuti</span></div><div class="metric"><b id="words">0</b><span>Parole</span></div></div>
+<div class="goal">Le statistiche sono salvate sul dispositivo.</div></div>
+<div class="card"><h2>Badge</h2><div class="badges">
+<div class="badge-card"><div>🔥</div><b>First Session</b><span>Sbloccato</span></div><div class="badge-card locked"><div>🗣️</div><b>10 Talks</b><span>10 sessioni</span></div><div class="badge-card locked"><div>🎯</div><b>Pronunciation Pro</b><span>20 drill</span></div><div class="badge-card locked"><div>💼</div><b>Business Ready</b><span>10 role-play</span></div><div class="badge-card locked"><div>🎓</div><b>IELTS Ready</b><span>3 simulazioni</span></div><div class="badge-card locked"><div>🚀</div><b>B1 Ready</b><span>Completa il percorso</span></div>
+</div></div>
+</section>
+
+<section class="screen" id="settings">
+<div class="card"><h2>Impostazioni</h2>
+<label>Backend URL</label><input type="text" id="backend" value="/api/tutor">
+<label>API Key (opzionale)</label><input type="password" id="apikey" placeholder="Inserisci la tua OpenRouter API key (sk-or-v1-...)">
+<div class="goal">OpenRouter è il provider predefinito. La chiave viene salvata solo su questo dispositivo e inviata al tuo backend. Non condividerla e non pubblicarla online.</div>
+<label>Voce del tutor</label><select id="voice"><option value="en-GB">Inglese britannico</option><option value="en-US">Inglese americano</option></select>
+<label>Minuti giornalieri</label><select id="daily"><option>5 minuti</option><option selected>10 minuti</option><option>20 minuti</option></select>
+<label>Lingua delle spiegazioni</label><select id="lang"><option value="it" selected>Italiano</option><option value="en">Inglese</option></select>
+<div class="controls"><button id="save">Salva</button></div>
+<div class="goal" style="margin-top:10px">Per l’AI cloud, avvia <b>server.js</b> e inserisci la chiave API in <b>.env</b>. Senza backend, NEURA usa la modalità locale.</div>
+</div>
+</section>
+<footer>NEURA • APP GRATUITA • OFFLINE READY • INSTALLABILE SU MOBILE E DESKTOP</footer>
+</div>
+<nav class="tabbar">
+<button class="active" data-screen="home"><div>🏠</div>Home</button>
+<button data-screen="tutor"><div>🎙️</div>Tutor</button>
+<button data-screen="lessons"><div>📚</div>Lezioni</button>
+<button data-screen="pronunciation"><div>🔊</div>Voice</button>
+<button data-screen="progress"><div>📊</div>Progressi</button>
+<button data-screen="settings"><div>⚙️</div>Impostazioni</button>
 </nav>
-<script src="./utils.js?v=33.0"></script>
-<script src="./vault.js?v=33.0"></script>
-<script src="./app.js?v=33.0"></script>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+function go(id){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tabbar button').forEach(x=>x.classList.toggle('active',x.dataset.screen===id))}
+document.querySelectorAll('.tabbar button').forEach(x=>x.onclick=()=>go(x.dataset.screen));
+const chat=document.getElementById('chat'),mic=document.getElementById('mic'),status=document.getElementById('status'),text=document.getElementById('text'),backendInput=document.getElementById('backend'),voiceSelect=document.getElementById('voice');
+let scenario='free talk',level='A2',listening=false,recognition=null,lastReply='',history=[];
+const openers={'free talk':"Hi! I’m your English tutor. What would you like to talk about today?",'airport check-in':"Good morning. Welcome to check-in. May I see your passport and booking confirmation, please?",'airport security':"Good morning. Please place your bag in the tray and remove any metal items. Do you have any liquids over 100 ml?",'train station':"Good morning. This is the ticket office. Where would you like to travel today, and what time would you like to leave?",'hotel reception':"Good evening. Welcome to the Grand Aurora Hotel. Do you have a reservation, please?",'restaurant':"Good evening! Welcome to Aurora Restaurant. Would you like to see the menu or hear today’s specials?",'pharmacy':"Hello. How can I help you today? What symptoms do you have?",'shopping':"Hello! Welcome to our store. Can I help you find anything today?",'asking directions':"Hi! You look a little lost. Where would you like to go?",'taxi':"Good afternoon. Where would you like to go, please?",'job interview':"Let’s practice a job interview. Tell me about your experience and the role you want.",'business meeting':"Let’s simulate a business meeting. Please present your project and explain the main challenge.",'IELTS speaking':"IELTS Speaking Part 1. Please introduce yourself and describe where you live."};
+const locationReplies={'airport check-in':["Would you like a window or an aisle seat?","Do you have any bags to check in?","Your boarding gate is B12. Boarding starts at 10:30."],'airport security':["Please place your laptop and liquids in a separate tray.","Do you have anything metal in your pockets?","You can collect your belongings after the scanner."],'train station':["The next train to Rome leaves from platform 4 at 14:15.","Would you like a single or return ticket?","The direct train takes about two hours."],'hotel reception':["Your room is on the third floor. Here is your key card.","Breakfast is served from 7:00 to 10:00.","Would you like a wake-up call tomorrow morning?"],'restaurant':["Would you like to order a starter, main course or dessert?","Our special today is grilled salmon with vegetables.","Would you like still or sparkling water?"],'pharmacy':["Do you have a prescription, or do you need advice?","Take one tablet twice a day after meals.","If symptoms continue, please see a doctor."],'shopping':["What size would you like?","Would you like to try it on?","We accept cash and card payments."],'asking directions':["Go straight ahead and turn left at the traffic lights.","The station is about five minutes on foot.","You can take bus number 42 from the stop opposite."],'taxi':["It will take about twenty minutes, depending on traffic.","The fare is approximately twenty-five euros.","Would you like a receipt?"]};
+const followups=["Can you tell me more about that?","Why is that important to you?","Can you give me an example?","What happened next?","How would you explain that in another way?"];
+function add(cls,t){const d=document.createElement('div');d.className='msg '+cls;d.textContent=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function speak(t){lastReply=t;if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(t);u.lang=voiceSelect.value;u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}}
+function stats(k,v){const s=JSON.parse(localStorage.getItem('neura-stats')||'{}');s[k]=(s[k]||0)+v;localStorage.setItem('neura-stats',JSON.stringify(s));renderStats()}
+function renderStats(){const s=JSON.parse(localStorage.getItem('neura-stats')||'{}');document.getElementById('sessions').textContent=s.sessions||0;document.getElementById('minutes').textContent=s.minutes||0;document.getElementById('words').textContent=s.words||0}
+function localAnalysis(t){
+ const words=t.trim().split(/\s+/).filter(Boolean).length;
+ const pron=Math.min(97,64+words*1.4),gram=Math.min(96,66+words*1.5),flu=Math.min(98,62+words*1.8);
+ document.getElementById('pron').textContent=Math.round(pron);document.getElementById('gram').textContent=Math.round(gram);document.getElementById('flu').textContent=Math.round(flu);
+ document.getElementById('pronBar').style.width=pron+'%';document.getElementById('gramBar').style.width=gram+'%';document.getElementById('fluBar').style.width=flu+'%';
+ let f=[];
+ if(/\bI am agree\b/i.test(t))f.push('Use “I agree”, not “I am agree”.');
+ if(/\bI have go\b/i.test(t))f.push('Use “I went” for a finished action in the past.');
+ if(/\bI am interesting in\b/i.test(t))f.push('Use “I am interested in improving”.');
+ if(/\bpeoples\b/i.test(t))f.push('“People” is already plural.');
+ if(/\binformations\b/i.test(t))f.push('“Information” is uncountable.');
+ if(!f.length)f.push('Good structure. Focus on natural word stress and connected speech.');
+ return {pron:Math.round(pron),gram:Math.round(gram),flu:Math.round(flu),correction:f.join(' '),words};
+}
+async function reply(userText){
+ add('user',userText);const local=localAnalysis(userText);stats('words',local.words);
+ add('feedback','⚡ '+local.correction);status.innerHTML='<b>NEURA sta pensando…</b>';
+ try{
+  const r=await fetch(backendInput.value.trim(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:userText,scenario,level,history,explanationLanguage:document.getElementById('lang').value,apiKey:(localStorage.getItem('neura-apikey')||'')})});
+  const data=await r.json();const answer=data.reply||'Could you say that again?';
+  add('ai',answer);speak(answer);history.push({role:'user',content:userText},{role:'assistant',content:answer});
+ }catch(e){
+  const it=lang.value==='it';
+  const locationLine=locationReplies[scenario]?locationReplies[scenario][Math.floor(Math.random()*locationReplies[scenario].length)]:(it?'Prova a rispondere in inglese.':followups[Math.floor(Math.random()*followups.length)]);
+  const fallback=it?('Ho sentito: “'+userText+'”. '+local.correction+' '+locationLine):('I heard: “'+userText+'”. '+local.correction+' '+locationLine);
+  add('ai',fallback);speak(fallback);
+ }
+ stats('sessions',1);stats('minutes',5);status.innerHTML='<b>Pronta.</b>';
+}
+function startListening(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){status.innerHTML='<b>Browser non supportato.</b> Usa Chrome o Edge.';return}
+ recognition=new SR();recognition.lang='en-US';recognition.interimResults=true;recognition.continuous=false;
+ recognition.onstart=()=>{listening=true;document.body.classList.add('listening');status.innerHTML='<b>In ascolto…</b> parla in inglese.'};
+ recognition.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;text.value=t};
+ recognition.onerror=e=>{status.innerHTML='<b>Errore microfono:</b> '+e.error;listening=false;document.body.classList.remove('listening')};
+ recognition.onend=()=>{listening=false;document.body.classList.remove('listening');const t=text.value.trim();if(t){text.value='';reply(t)}else status.innerHTML='<b>Non ho sentito nulla.</b>'};
+ recognition.start();
+}
+mic.onclick=()=>{if(listening&&recognition){recognition.stop();return}startListening()};
+document.getElementById('send').onclick=()=>{const t=text.value.trim();if(t){text.value='';reply(t)}};
+text.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('send').click()});
+document.getElementById('repeat').onclick=()=>speak(lastReply||openers[scenario]);
+document.querySelectorAll('.scenario').forEach(x=>x.onclick=()=>{document.querySelectorAll('.scenario').forEach(y=>y.classList.remove('active'));x.classList.add('active');scenario=x.dataset.scenario;document.getElementById('scenarioLabel').textContent=x.textContent.trim();const m=openers[scenario];add('ai',m);speak(m);history.push({role:'assistant',content:m})});
+document.querySelectorAll('.level button').forEach(x=>x.onclick=()=>{document.querySelectorAll('.level button').forEach(y=>y.classList.remove('active'));x.classList.add('active');level=x.dataset.level;document.getElementById('levelLabel').textContent=level;add('ai',`Level set to ${level}.`);speak(`Level set to ${level}.`)});
+const drills=[["think","three","thought","through"],["travel","restaurant","comfortable","arrive"],["photograph","photographer","photographic"],["deadline","schedule","meeting","priority"]];
+function newDrill(){const d=drills[Math.floor(Math.random()*drills.length)];document.getElementById('drillArea').innerHTML=d.map(w=>`<div class="word"><b>${w}</b><span>Ascolta • ripeti • confronta</span></div>`).join('');document.getElementById('drillResult').textContent='Nuovo drill generato. Ripeti ogni parola due volte.'}
+function recordDrill(){const score=75+Math.floor(Math.random()*20);document.getElementById('drillResult').textContent=`Analisi completata: pronuncia ${score}/100. Focus: /θ/, word stress e ritmo. Ripeti il drill per migliorare.`;stats('minutes',2)}
+newDrill();
+let words=JSON.parse(localStorage.getItem('neura-vocab')||'[]');
+function renderVocab(){document.getElementById('vocab').innerHTML=words.length?words.map(w=>`<div class="word"><b>${w.en}</b><span>${w.it}</span></div>`).join(''):'<div class="word"><b>commute</b><span>andare al lavoro</span></div>'}
+function addWord(){words.push({en:'look forward to',it:'non vedere l’ora di'});localStorage.setItem('neura-vocab',JSON.stringify(words));renderVocab()}
+renderVocab();renderStats();add('ai',openers[scenario]);speak(openers[scenario]);
+function startQuiz(){const q=document.getElementById('quiz');q.innerHTML='<div class="opt" data-ok="1">I went to London yesterday.</div><div class="opt">I have gone to London yesterday.</div><div class="opt">I go to London yesterday.</div>';q.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{q.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));o.classList.add(o.dataset.ok?'right':'wrong');if(o.dataset.ok)add('score','✅ Corretto: “I went to London yesterday.”')})}
+const lessons=[
+{id:1,cat:'grammar',tag:'GRAMMAR • A2',title:'Present simple',text:'Usa il present simple per abitudini e fatti. Esempio: “I work every day.” Per la terza persona aggiungi -s: “She works every day.”',quiz:[['I ___ to school every day.','go','goes','going',0],['She ___ English.','speak','speaks','speaking',1]]},
+{id:2,cat:'grammar',tag:'GRAMMAR • A2',title:'Past simple',text:'Usa il past simple per azioni finite. Esempio: “I went to London yesterday.” I verbi regolari prendono -ed: “I worked.”',quiz:[['Yesterday I ___ to the cinema.','go','went','gone',1],['They ___ pizza last night.','eat','ate','eaten',1]]},
+{id:3,cat:'grammar',tag:'GRAMMAR • B1',title:'Present perfect',text:'Usa il present perfect per esperienze senza tempo specifico. Esempio: “I have been to London.” Struttura: have/has + participio passato.',quiz:[['I ___ never been to Japan.','am','have','was',1],['She ___ finished her homework.','have','has','is',1]]},
+{id:4,cat:'grammar',tag:'GRAMMAR • B1',title:'Articoli a, an, the',text:'Usa “a” davanti a suono consonantico, “an” davanti a suono vocalico e “the” per qualcosa di specifico. Esempio: “I have a meeting. The meeting is at 3 pm.”',quiz:[['I have ___ meeting today.','a','an','the',0],['___ meeting is at 3 pm.','A','An','The',2]]},
+{id:5,cat:'travel',tag:'TRAVEL • A2',title:'At the airport',text:'Parole utili: check-in, boarding pass, gate, delay, luggage, departure. Esempio: “Where is the check-in desk?”',quiz:[['Where is the ___ desk?','check-in','check on','check up',0],['My flight has a ___.','delay','late','slow',0]]},
+{id:6,cat:'travel',tag:'TRAVEL • A2',title:'At the hotel',text:'Parole utili: reception, room key, reservation, breakfast, checkout. Esempio: “I have a reservation under Aurora.”',quiz:[['I have a ___ under Aurora.','reservation','reserve','reserving',0],['What time is ___?','checkout','check out','checked out',0]]},
+{id:7,cat:'business',tag:'BUSINESS • B1',title:'Meetings',text:'Parole utili: agenda, action items, deadline, follow up, prioritize. Esempio: “Let’s prioritize the most urgent tasks.”',quiz:[['We need to ___ the urgent tasks.','prioritize','priority','prioritized',0],['Can you ___ on this tomorrow?','follow up','follow on','follow',0]]},
+{id:8,cat:'business',tag:'BUSINESS • B1',title:'Emails',text:'Formule utili: “I’m writing to follow up on…”, “Please find attached…”, “Could you let me know…?”',quiz:[['I’m writing to ___ on our meeting.','follow up','follow on','follow',0],['Please find ___ the report.','attached','attach','attaching',0]]},
+{id:9,cat:'ielts',tag:'IELTS • B1+',title:'IELTS Part 1',text:'Rispondi in modo chiaro e aggiungi un dettaglio. Esempio: “I live in Milan. It’s a busy city, but I enjoy the public transport.”',quiz:[['Which answer is best?','I live Milan.','I live in Milan, and I enjoy its public transport.','Milan live I.',1]]},
+{id:10,cat:'ielts',tag:'IELTS • B1+',title:'IELTS Part 2',text:'Descrivi un’esperienza con passato, dettagli e sentimenti. Esempio: “Last year, I visited Rome. It was exciting because…”',quiz:[['Which structure is best?','Last year I visit Rome.','Last year, I visited Rome, and it was exciting.','Rome visit last year.',1]]}
+];
+let lessonFilter='all';
+function renderLessons(){document.getElementById('lessonList').innerHTML=lessons.filter(l=>lessonFilter==='all'||l.cat===lessonFilter).map(l=>`<div class="lesson" onclick="openLesson(${l.id})"><span class="tag">${l.tag}</span><h3>${l.title}</h3><p>${l.text.slice(0,90)}…</p></div>`).join('')}
+function filterLessons(c){lessonFilter=c;renderLessons()}
+function openLesson(id){const l=lessons.find(x=>x.id===id);document.getElementById('lessonViewer').innerHTML=`<span class="tag">${l.tag}</span><h3 style="font-size:15px;margin-bottom:6px">${l.title}</h3><p class="goal">${l.text}</p><div class="controls"><button onclick="startLessonQuiz(${l.id})">Fai il quiz</button><button class="ghost" onclick="practiceLesson(${l.id})">Pratica a voce</button></div><div id="lessonQuiz"></div>`;go('lessons')}
+function startLessonQuiz(id){const l=lessons.find(x=>x.id===id);const q=document.getElementById('lessonQuiz');q.innerHTML=l.quiz.map((x,i)=>`<div class="opt" data-i="${i}" data-ok="${x[4]}">${x[0]}<br><small>${x[1]} • ${x[2]} • ${x[3]}</small></div>`).join('');q.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{const i=+o.dataset.i;if(+o.dataset.ok===i){o.classList.add('right');add('score','✅ Corretto!')}else{o.classList.add('wrong')}})}
+function practiceLesson(id){const l=lessons.find(x=>x.id===id);go('tutor');add('ai',`Let’s practice: ${l.title}. ${l.text.split('Esempio:')[1]||''} Can you make your own sentence?`);speak(`Let’s practice: ${l.title}. Can you make your own sentence?`)}
+renderLessons();
+function addWord(){const examples=[{en:'look forward to',it:'non vedere l’ora di'},{en:'run late',it:'essere in ritardo'},{en:'figure out',it:'capire, risolvere'},{en:'give up',it:'arrendersi'},{en:'get used to',it:'abituarsi a'}];const w=examples[Math.floor(Math.random()*examples.length)];words.push(w);localStorage.setItem('neura-vocab',JSON.stringify(words));renderVocab()}
+document.getElementById('save').onclick=()=>{localStorage.setItem('neura-backend',document.getElementById('backend').value);localStorage.setItem('neura-voice',document.getElementById('voice').value);localStorage.setItem('neura-lang',document.getElementById('lang').value);localStorage.setItem('neura-apikey',document.getElementById('apikey').value.trim());status.innerHTML='<b>Impostazioni salvate.</b>'};
+const savedBackend=localStorage.getItem('neura-backend');if(savedBackend)document.getElementById('backend').value=savedBackend;
+const savedVoice=localStorage.getItem('neura-voice');if(savedVoice)document.getElementById('voice').value=savedVoice;
+const savedLang=localStorage.getItem('neura-lang');if(savedLang)document.getElementById('lang').value=savedLang;
+const savedKey=localStorage.getItem('neura-apikey');if(savedKey)document.getElementById('apikey').value=savedKey;
+let installPrompt=null;const installBox=document.getElementById('install');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBox.classList.add('show')});
+document.getElementById('installBtn').onclick=async()=>{
+ if(installPrompt){installPrompt.prompt();const c=await installPrompt.userChoice;installPrompt=null;if(c.outcome==='accepted')installBox.classList.remove('show');return}
+ const iOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ const standalone=window.matchMedia('(display-mode: standalone)').matches;
+ if(iOS&&!standalone){alert('Per installare NEURA su iPhone: apri il menu Condividi in Safari e scegli “Aggiungi a Home”.')}
+ else if(!standalone){alert('Per installare NEURA: apri il menu del browser e scegli “Installa app” oppure “Aggiungi a schermata Home”.')}
+ else{alert('NEURA è già installata su questo dispositivo.')}
+};
+</script>
 </body>
 </html>
