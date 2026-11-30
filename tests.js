@@ -49,6 +49,28 @@ eq('Eliminati solo nella cartella',dd2.deleted.join(),'x/old.txt');
 eq('Token fine-grained',tokenKind('github_pat_abc'),'fine-grained');eq('Token classico',tokenKind('ghp_abc'),'classico');eq('Token vuoto',tokenKind(''),'nessuno');eq('Token strano',tokenKind('xyz'),'sconosciuto');
 const sp=summarizePerms([{name:'a',private:true,has_pages:true,permissions:{push:true}},{name:'b',private:false,has_pages:false,permissions:{push:false}},{name:'c'}]);
 eq('Perm totale',sp.total,3);eq('Perm private',sp.private,1);eq('Perm push',sp.push,1);eq('Perm senza scrittura',sp.noPush.join(),'b,c');eq('Perm pages',sp.pages,1);
+const H0={get:k=>({'retry-after':'7'})[k]??null};
+eq('Limite: retry-after',rateLimitWait(429,H0,0),7000);
+eq('Limite: reset tra 10s',rateLimitWait(403,{get:k=>({'x-ratelimit-remaining':'0','x-ratelimit-reset':'1010'})[k]??null},1000000),11000);
+eq('Limite: 403 permessi (nessun retry)',rateLimitWait(403,{get:()=>null},0),null);
+eq('Limite: 200 ok',rateLimitWait(200,{get:()=>null},0),null);
+const job={fp:'abc',branch:'main',at:1000,blobs:{'a.js':'s1','b.js':'s2'}};
+eq('Ripresa: stesso zip',Object.keys(resumableBlobs(job,'abc','main',['a.js','c.js'],2000)).join(),'a.js');
+eq('Ripresa: zip diverso',Object.keys(resumableBlobs(job,'xyz','main',['a.js'],2000)).length,0);
+eq('Ripresa: scaduta',Object.keys(resumableBlobs(job,'abc','main',['a.js'],1000+90000000)).length,0);
+eq('Ripresa: branch diverso',Object.keys(resumableBlobs(job,'abc','dev',['a.js'],2000)).length,0);
+eq('SHA-256',await sha256hex(new TextEncoder().encode('abc')),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+const cf=compareFingerprints({'app.js':'1','vault.js':'2','x.js':'3'},{'app.js':'9','vault.js':'2','n.js':'4'});
+eq('Integrità: cambiati',cf.changed.join(),'app.js');eq('Integrità: nuovi',cf.added.join(),'n.js');eq('Integrità: rimossi',cf.removed.join(),'x.js');eq('Integrità: ok',compareFingerprints({a:'1'},{a:'1'}).ok,true);
+const sd=[{name:'Home',owner:'me',version:'v1.0',source:'x',pagesOk:true,private:false,deploy:{status:'built'},problems:['a; b'],commitDate:'28/11',liveUrl:'https://u/'}];
+const csv=buildSummary(sd,'csv',{fav:new Set(['me/Home']),group:()=>'Studio'});
+eq('Riepilogo CSV intestazione',csv.split('\n')[0].includes('app;account;versione'),true);
+eq('Riepilogo CSV riga',csv.includes('Home;me;v1.0'),true);
+eq('Riepilogo CSV virgolette',csv.includes('"a; b"'),true);
+eq('Riepilogo preferito',csv.includes(';sì;Studio;'),true);
+eq('Riepilogo JSON',JSON.parse(buildSummary(sd,'json')).app[0].versione,'v1.0');
+eq('Riepilogo MD',buildSummary(sd,'md').includes('| Home | v1.0 |'),true);
+
 if(typeof vaultCreate==='function'){
 const cr=await vaultCreate('password-lunga',{token:'ghp_segreto'},1000);const V=cr.vault;
 eq('Vault: token non in chiaro',JSON.stringify(V).includes('ghp_segreto'),false);

@@ -63,3 +63,25 @@ Nota: nella tua dashboard puoi aprire il pulsante 🔍 per vedere i log di ogni 
 - Password dimenticata: "Reimposta" cancella il vault (e quindi il token); note, preferiti e loghi restano.
 - Limiti: sito statico, quindi la protezione si basa sulla cifratura del token; resta il rischio di codice malevolo se la repository della dashboard venisse compromessa (usa 2FA e nessuna dipendenza esterna).
 - Test: `node tests/smoke.js` (flusso completo) e `node tests/security.js` (blocco, tentativi errati, migrazione del token).
+
+## v30.1 (correzione blocco)
+- La schermata di blocco ora ha stili incorporati in index.html: copre sempre la dashboard, anche se style.css e vecchio o in cache. Il contenuto resta nascosto finche non sblocchi.
+- Il pulsante mostra gli errori invece di non fare nulla; se manca vault.js lo dice chiaramente.
+- Avviso in schermata di blocco se vault.js manca o style.css non e aggiornato; link "Pulisci cache e ricarica".
+- File con ?v=30.1 per evitare mix di versioni in cache.
+
+## v31 - Smartphone e Impostazioni
+- Barra di navigazione fissa in basso (App, Connettori, Impostazioni) al posto del menu in alto: il pulsante Blocca non esce piu dallo schermo; il lucchetto 🔒 e nell'intestazione.
+- Menu Impostazioni: Account GitHub, Sicurezza, Aggiornamento (solo preferiti, aggiorna tutto, pulisci cache), Aspetto (testo grande, vista), Backup e dati (backup, ripristino, cronologia, cancella tutto), Informazioni.
+- Schermata principale piu pulita: ricerca, vista icone/completa, pannello "Filtri e azioni" a scomparsa.
+- Safe area (notch/barra gesti), campi a 16px (niente zoom su iPhone), bersagli da 44-48px, griglia a una colonna su schermi stretti.
+- Collegamenti diretti: #connettori e #impostazioni (anche scorciatoie Android).
+
+## v32
+- "⭐ Più usate": le app che apri di piu compaiono in cima (conteggio solo sul dispositivo). Scorciatoia 📌 su ogni scheda: copia/condividi un link `?open=proprietario/app` da aggiungere alla schermata Home (Chrome: ⋮ → Aggiungi a schermata Home) per aprire subito quell'app. Nota: i widget Android veri non sono possibili per una PWA.
+- Riepilogo esportabile (Impostazioni → Backup e dati): CSV (separatore ;), Markdown, JSON, con condivisione dal menu del telefono.
+- Controllo di integrita (Impostazioni → Integrita file): impronte SHA-256 di index.html, app.js, vault.js, utils.js, style.css, sw.js, salvate al primo avvio e confrontate a ogni sblocco; avviso rosso se cambiano senza cambio di versione, avviso blu se e un aggiornamento da confermare; mostra gli ultimi commit di ogni file.
+- Ripresa dei caricamenti ZIP: i file gia caricati (blob) restano memorizzati per 24 ore; riselezionando lo stesso ZIP non vengono rinviati.
+- Limiti API: attesa e nuovi tentativi automatici (fino a 90 secondi) su 403/429 con limite raggiunto e su errori 5xx o di rete.
+- Test interfaccia sul telefono: apri /uitest.html, sblocca la dashboard nel riquadro e premi "Esegui controlli" (larghezze 320-412 px: nessun scorrimento orizzontale, pulsanti dentro lo schermo, altezza minima, testo >= 16px, navigazione).
+- Test Node: `node tests/features.js` (ripresa, limiti, riepilogo, integrita).

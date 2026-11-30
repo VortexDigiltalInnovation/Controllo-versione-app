@@ -24,15 +24,6 @@ async function vaultSave(vault,vk,payload){vault.data=await _seal(vk,_enc.encode
 async function vaultChangePassword(vault,vk,newPassword){
 const salt=_rand(16),pk=await _pwKey(newPassword,salt,vault.iter),raw=new Uint8Array(await crypto.subtle.exportKey('raw',vk));
 vault.salt=b64enc(salt);vault.wrapPw=await _seal(pk,raw);return vault;}
-async function vaultAddBioFallback(vault,vk,credId){
-const rawDev=_rand(32),dev=await _importKey(rawDev),raw=new Uint8Array(await crypto.subtle.exportKey('raw',vk));
-localStorage.setItem('pwa_bio_device_key',b64enc(rawDev));
-vault.bio={mode:'device',credId,wrap:await _seal(dev,raw)};return vault;}
-async function vaultUnlockBioFallback(vault){
-if(!vault.bio||vault.bio.mode!=='device')throw new Error('Biometria non attiva');
-const s=localStorage.getItem('pwa_bio_device_key');if(!s)throw new Error('Chiave biometrica non disponibile');
-const dev=await _importKey(b64dec(s)),raw=await _open(dev,vault.bio.wrap),vk=await _importKey(raw);
-return{vk,payload:JSON.parse(_dec.decode(await _open(vk,vault.data)))};}
 async function vaultAddBio(vault,vk,credId,prfSalt,prfOut){
 const bk=await _importKey(prfOut.slice(0,32)),raw=new Uint8Array(await crypto.subtle.exportKey('raw',vk));
 vault.bio={credId,prfSalt,wrap:await _seal(bk,raw)};return vault;}
@@ -48,4 +39,4 @@ return{enc:true,v:1,app:'pwa-control-center',iter,salt:b64enc(salt),iv:box.iv,ct
 async function decryptBackup(password,obj){
 const key=await _pwKey(password,b64dec(obj.salt),obj.iter);
 try{return _dec.decode(await _open(key,{iv:obj.iv,ct:obj.ct}));}catch{throw new Error('Password del backup errata');}}
-if(typeof module!=='undefined')module.exports={b64enc,b64dec,vaultCreate,vaultUnlockPassword,vaultSave,vaultChangePassword,vaultAddBio,vaultUnlockBio,vaultAddBioFallback,vaultUnlockBioFallback,encryptBackup,decryptBackup};
+if(typeof module!=='undefined')module.exports={b64enc,b64dec,vaultCreate,vaultUnlockPassword,vaultSave,vaultChangePassword,vaultAddBio,vaultUnlockBio,encryptBackup,decryptBackup};

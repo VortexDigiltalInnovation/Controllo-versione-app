@@ -2,15 +2,28 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PWA Control Center v31</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PWA Control Center v32</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="theme-color" content="#0f172a">
-<link rel="stylesheet" href="./style.css">
+<style>
+/* stili critici: la schermata di blocco funziona anche se style.css è vecchio o in cache */
+#lockScreen{position:fixed;inset:0;background:#0f172a;color:#f8fafc;z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem;font-family:system-ui,sans-serif}
+#lockScreen .lock-box{width:min(380px,100%);display:flex;flex-direction:column;gap:.6rem;text-align:center}
+#lockScreen .logo{width:72px;height:72px;margin:0 auto;border-radius:18px}
+#lockScreen input{width:100%;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:.7rem .8rem;border-radius:8px;font-size:1rem}
+#lockScreen button{background:#38bdf8;color:#0f172a;border:0;padding:.75rem 1rem;border-radius:8px;font-weight:700;font-size:1rem;cursor:pointer}
+#lockScreen button.secondary{background:#1e293b;color:#f8fafc;border:1px solid #334155}
+#lockScreen button:disabled{opacity:.6}
+#lockScreen .meta,#lockScreen a{color:#94a3b8;font-size:.85rem}
+#lockScreen .lock-msg{color:#fca5a5;min-height:1.2em;margin:0}
+body.locked>.container,body.locked>nav{visibility:hidden}
+</style>
+<link rel="stylesheet" href="./style.css?v=32.0">
 </head>
-<body>
+<body class="locked">
 <div id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lkTitle">
 <div class="lock-box"><img src="./icon.svg" class="logo" alt=""><h2 id="lkTitle" style="margin:.2rem 0">Dashboard bloccata</h2><p class="meta" id="lkSub"></p>
 <input type="password" id="lkPw" placeholder="Password" autocomplete="current-password" aria-label="Password" onkeydown="if(event.key==='Enter')submitLock()">
@@ -18,35 +31,115 @@
 <p id="lkMsg" class="lock-msg" aria-live="assertive"></p>
 <button id="lkGo" onclick="submitLock()">Sblocca</button>
 <button id="lkBio" class="secondary" style="display:none" onclick="unlockBio()">👆 Sblocca con impronta o volto</button>
+<p id="lkFiles" class="lock-msg" style="color:#fbbf24"></p>
 <a href="#" id="lkForgot" class="meta" onclick="forgotPassword();return false">Password dimenticata?</a>
+<a href="#" onclick="hardReset();return false">Problemi? Pulisci cache e ricarica</a>
 </div></div>
 <div class="container">
-<header>
-<h1><img src="./icon.svg" alt="" class="logo"><span class="ttl">PWA Control Center</span><span class="v-tag" id="appVer">v31</span></h1>
+<header class="top">
+<h1><img src="./icon.svg" alt="" class="logo"><span class="ttl">PWA Control Center</span><span class="v-tag" id="appVer">v32</span></h1>
+<button class="icon-btn" id="lockBtn" onclick="lockNow()" aria-label="Blocca la dashboard" title="Blocca">🔒</button>
+</header>
+<div id="alertBox" class="alert"></div>
+<div id="offlineBar" class="notice" style="display:none;background:#78350f;color:#fde68a"></div>
+<div id="integrityBar" class="notice" style="display:none" role="alert"></div>
+<div id="noticeBox" class="notice">v32: app più usate, scorciatoie, riepilogo esportabile, controllo di integrità, ripresa dei caricamenti e gestione dei limiti API.</div>
+<div id="mainView">
+<div class="toolbar">
+<input type="search" id="searchInput" class="search-box" placeholder="🔍 Cerca app..." aria-label="Cerca app" oninput="applyView()">
+<button class="secondary" id="viewBtn" onclick="toggleView()" aria-label="Cambia vista">🔲 Icone</button>
+</div>
+<div id="topUsed" class="topused" style="display:none"></div>
+<details class="panel" id="filtersPanel"><summary>🎚️ Filtri e azioni</summary><div class="panel-body">
+<select id="sortSel" onchange="applyView()" aria-label="Ordinamento"><option value="updated">Ordina: ultimo aggiornamento</option><option value="name">Ordina: nome</option><option value="problem">Ordina: problemi prima</option></select>
+<select id="groupSel" onchange="applyView()" aria-label="Filtra per gruppo"><option value="">Tutti i gruppi</option></select>
+<label class="chk"><input type="checkbox" id="onlyPages" checked onchange="applyView()"> Solo pubblicate</label>
+<label class="chk"><input type="checkbox" id="onlyProblems" onchange="applyView()"> Solo con problemi</label>
+<label class="chk"><input type="checkbox" id="onlyFav" onchange="applyView()"> Solo preferiti</label>
+<div class="btn-row">
+<button class="secondary" id="favModeBtn" onclick="toggleFavMode()">⭐ Solo preferiti: NO</button>
+<button class="secondary" onclick="refreshFavorites()">↻ Aggiorna preferiti</button>
+<button class="secondary" onclick="selectVisible()">☑️ Seleziona visibili</button>
+<button class="secondary" id="bulkZipBtn" onclick="exportSelected()" disabled>📦 ZIP selezionate (0)</button>
+</div></div></details>
+<div class="stats-row"><div class="stats" id="statsLabel">In attesa...</div><div class="stats" id="rateInfo" title=""></div></div>
+<div class="grid" id="grid"></div>
+</div>
+<section id="connPage" style="display:none" aria-label="Connettori">
+<h2 style="margin-top:0">🔌 Connettori</h2>
+<p class="meta">Collega la dashboard ai servizi che legge e in cui pubblica. Le credenziali restano solo su questo dispositivo e vengono inviate soltanto a GitHub.</p>
+<div class="card" style="margin-bottom:1rem">
+<div class="title-row"><span class="app-logo ph" style="background:#24292f" aria-hidden="true">🐙</span><h3 class="card-title" style="flex:1">GitHub</h3><span id="connBadge" class="badge badge-fallback">⚪ Non connesso</span></div>
+<p class="meta" id="connWhen"></p><p class="meta" id="cnKind"></p>
+<input type="text" id="cnUser" placeholder="Username oppure organizzazione GitHub" aria-label="Account GitHub">
+<select id="cnType" aria-label="Tipo di account"><option value="auto">Rileva automaticamente</option><option value="user">Utente</option><option value="org">Organizzazione</option></select>
+<input type="password" id="cnToken" placeholder="Token personale (fine-grained consigliato)" aria-label="Token GitHub" autocomplete="off">
+<div class="actions" style="border:0;padding-top:.25rem">
+<button onclick="connectGithub()">🔗 Collega e verifica</button>
+<button class="secondary" onclick="testConnection()">🔍 Verifica</button>
+<button class="danger" onclick="disconnectGithub()">Scollega</button>
+</div>
+<ul id="connChecks" class="checks"></ul>
+<details><summary class="meta" style="cursor:pointer">Permessi consigliati per il token</summary>
+<ul class="meta"><li>Repository: solo quelle che vuoi gestire.</li><li><b>Contents: Read and write</b> per caricare ZIP e annullare.</li><li><b>Pages: Read</b> per leggere lo stato dei siti.</li><li><b>Metadata: Read</b> (obbligatorio, automatico).</li></ul>
+<a class="btn-code" style="display:inline-block;margin-top:.4rem" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Crea un token fine-grained ↗</a>
+</details>
+</div>
+</section>
+<section id="settingsPage" style="display:none" aria-label="Impostazioni">
+<h2 style="margin-top:0">⚙️ Impostazioni</h2>
+<details class="set" open><summary>👤 Account GitHub</summary><div class="set-body">
+<p class="meta">Account e token usati per leggere le tue app. Per controllare la connessione apri la sezione <b>Connettori</b>.</p>
 <div class="controls">
 <input type="text" id="userInput" placeholder="Username oppure organizzazione GitHub">
 <select id="accountType"><option value="auto">Rileva automaticamente</option><option value="user">Utente</option><option value="org">Organizzazione</option></select>
 <input type="password" id="tokenInput" placeholder="Token GitHub">
 <button onclick="saveAndReload()">Salva</button>
-<button class="secondary" onclick="loadAll(true)">↻ Aggiorna tutto</button>
+<button class="secondary" onclick="showPage('apps');loadAll(true)">↻ Aggiorna tutto</button>
 <button class="secondary" onclick="hardReset()">🧹 Pulisci cache</button>
 <button class="danger" onclick="clearToken()">Rimuovi token</button>
 </div>
-</header>
-<nav class="nav" aria-label="Sezioni"><button class="secondary active" id="navApps" onclick="showPage('apps')">📱 App</button><button class="secondary" id="navConn" onclick="showPage('conn')">🔌 Connettori ⚪</button><button class="secondary" onclick="lockNow()" aria-label="Blocca la dashboard">🔒 Blocca</button></nav>
-<div id="alertBox" class="alert"></div>
-<div id="offlineBar" class="notice" style="display:none;background:#78350f;color:#fde68a"></div>
-<div id="noticeBox" class="notice">v31: blocco con password, sblocco biometrico (se supportato) e token cifrato sul dispositivo.</div>
-<div id="mainView">
-<div class="toolbar">
-<input type="text" id="searchInput" class="search-box" placeholder="🔍 Filtra app per nome..." oninput="applyView()">
-<select id="sortSel" onchange="applyView()"><option value="updated">Ordina: ultimo aggiornamento</option><option value="name">Ordina: nome</option><option value="problem">Ordina: problemi prima</option></select>
-<label class="chk"><input type="checkbox" id="onlyPages" checked onchange="applyView()"> Solo pubblicate</label>
-<label class="chk"><input type="checkbox" id="onlyProblems" onchange="applyView()"> Solo con problemi</label>
-<label class="chk"><input type="checkbox" id="onlyFav" onchange="applyView()"> Solo preferiti</label>
-<select id="groupSel" onchange="applyView()" aria-label="Filtra per gruppo"><option value="">Tutti i gruppi</option></select>
-<div class="stats" id="rateInfo" title=""></div>
-<div class="stats" id="statsLabel">In attesa...</div>
+</div></details>
+<details class="set"><summary>🔐 Sicurezza</summary><div class="set-body">
+<div class="card" style="margin-bottom:1rem"><h3 class="card-title">🔐 Sicurezza</h3>
+<p class="meta" id="secStatus"></p>
+<p class="meta">La password cifra il token GitHub (AES-GCM, chiave derivata con PBKDF2). Preferiti, note, gruppi e cache delle app restano leggibili sul dispositivo: non sono segreti.</p>
+<div class="actions" style="border:0;padding-top:.25rem"><button onclick="lockNow()">🔒 Blocca ora</button><button class="secondary" onclick="changePassword()">🔑 Cambia password</button><button class="secondary" id="bioBtn">👆 Attiva sblocco biometrico</button></div>
+<label class="meta" for="lockSel" style="display:block;margin-top:.6rem">Blocco automatico dopo inattività o app in background:</label>
+<select id="lockSel" onchange="setLockMin(this.value)" aria-label="Minuti prima del blocco automatico"><option value="1">1 minuto</option><option value="5">5 minuti</option><option value="15">15 minuti</option><option value="30">30 minuti</option></select>
+<p class="meta" id="secMsg" aria-live="polite"></p></div>
+</div></details>
+<details class="set"><summary>🛡️ Integrità file</summary><div class="set-body">
+<p class="meta" id="integStatus">Verifica in corso...</p>
+<pre id="integList" class="diag-panel" style="display:block"></pre>
+<pre id="integCommits" class="diag-panel" style="display:block"></pre>
+<div class="btn-row"><button class="secondary" onclick="verifyIntegrityManual()">🔍 Verifica ora</button><button class="secondary" onclick="acceptIntegrity()">✔️ Accetta stato attuale</button></div>
+<p class="meta">Confronta le impronte (SHA-256) dei file pubblicati con quelle salvate sul dispositivo e mostra chi ha modificato i file nella repository. Rileva modifiche non volute o file non aggiornati; non protegge se chi controlla la repository cambia anche questo controllo.</p>
+</div></details>
+<details class="set"><summary>🔄 Aggiornamento</summary><div class="set-body">
+<label class="chk"><input type="checkbox" id="favChk" onchange="toggleFavMode()"> Mostra e aggiorna solo i preferiti</label>
+<div class="btn-row"><button class="secondary" onclick="loadAll(true);showPage('apps')">↻ Aggiorna tutto</button><button class="secondary" onclick="refreshFavorites();showPage('apps')">↻ Aggiorna preferiti</button><button class="secondary" onclick="hardReset()">🧹 Pulisci cache e ricarica</button></div>
+<p class="meta">Se la dashboard sembra vecchia o mostra errori strani, usa «Pulisci cache e ricarica».</p>
+</div></details>
+<details class="set"><summary>🎨 Aspetto</summary><div class="set-body">
+<label class="chk"><input type="checkbox" id="bigChk" onchange="toggleBig()"> Testo più grande</label>
+<label class="meta" for="viewSel" style="display:block;margin-top:.6rem">Vista delle app</label>
+<select id="viewSel" onchange="setViewPref(this.value)"><option value="full">Completa (schede con dettagli)</option><option value="icons">Solo icone e versione</option></select>
+</div></details>
+<details class="set"><summary>💾 Backup e dati</summary><div class="set-body">
+<p class="meta" id="lastBackup"></p>
+<div class="btn-row"><button class="secondary" onclick="exportBackup()">💾 Backup impostazioni</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">📥 Ripristina backup</button><button class="secondary" onclick="showLog()">🕘 Cronologia azioni</button></div>
+<p class="meta">Riepilogo di app, versioni e stato:</p>
+<div class="btn-row"><button class="secondary" onclick="exportSummary('csv')">📄 CSV</button><button class="secondary" onclick="exportSummary('md')">📝 Markdown</button><button class="secondary" onclick="exportSummary('json')">{ } JSON</button><button class="secondary" onclick="exportSummary('csv',true)">📤 Condividi</button></div>
+<input type="file" id="restoreFile" accept="application/json,.json" style="display:none" onchange="importBackup(this)">
+<p class="meta">Il backup include preferiti, note, gruppi, loghi e regole. Il token GitHub non è mai incluso.</p>
+<button class="danger" onclick="wipeAll()">🗑️ Cancella tutti i dati di questo dispositivo</button>
+</div></details>
+<details class="set"><summary>ℹ️ Informazioni</summary><div class="set-body">
+<p class="meta" id="infoVer"></p>
+<p class="meta">Le credenziali restano su questo dispositivo e vengono inviate soltanto a GitHub. <a href="./tests.html" target="_blank" rel="noopener">Apri i test</a>.</p>
+</div></details>
+</section>
 </div>
 <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="onLogoChosen(this)">
 <input type="file" id="upFile" accept=".zip,application/zip" style="display:none" onchange="onZipChosen(this)">
@@ -71,55 +164,13 @@
 <pre id="logList" class="diag-panel" style="display:block;max-height:50vh;overflow:auto"></pre>
 <div style="display:flex;gap:.5rem;justify-content:flex-end"><button class="danger" onclick="clearLog()">Svuota</button><button onclick="document.getElementById('logDlg').close()">Chiudi</button></div>
 </dialog>
-<div class="toolbar2">
-<button class="secondary" onclick="selectVisible()">☑️ Seleziona visibili</button>
-<button class="secondary" id="bulkZipBtn" onclick="exportSelected()" disabled>📦 ZIP selezionate (0)</button>
-<button class="secondary" onclick="exportBackup()">💾 Backup impostazioni</button>
-<button class="secondary" onclick="document.getElementById('restoreFile').click()">📥 Ripristina backup</button>
-<input type="file" id="restoreFile" accept="application/json,.json" style="display:none" onchange="importBackup(this)">
-<button class="secondary" id="favModeBtn" onclick="toggleFavMode()">⭐ Solo preferiti: NO</button>
-<button class="secondary" onclick="refreshFavorites()">↻ Aggiorna preferiti</button>
-<button class="secondary" id="viewBtn" onclick="toggleView()">🔲 Solo icone e versione</button>
-<button class="secondary" onclick="showLog()">🕘 Cronologia</button>
-<button class="secondary" onclick="toggleBig()" aria-label="Testo più grande">A+</button>
-</div>
-<div class="grid" id="grid"></div>
-</div>
-<section id="connPage" style="display:none" aria-label="Connettori">
-<h2 style="margin-top:0">🔌 Connettori</h2>
-<p class="meta">Collega la dashboard ai servizi che legge e in cui pubblica. Le credenziali restano solo su questo dispositivo e vengono inviate soltanto a GitHub.</p>
-<div class="card" style="margin-bottom:1rem">
-<div class="title-row"><span class="app-logo ph" style="background:#24292f" aria-hidden="true">🐙</span><h3 class="card-title" style="flex:1">GitHub</h3><span id="connBadge" class="badge badge-fallback">⚪ Non connesso</span></div>
-<p class="meta" id="connWhen"></p><p class="meta" id="cnKind"></p>
-<input type="text" id="cnUser" placeholder="Username oppure organizzazione GitHub" aria-label="Account GitHub">
-<select id="cnType" aria-label="Tipo di account"><option value="auto">Rileva automaticamente</option><option value="user">Utente</option><option value="org">Organizzazione</option></select>
-<input type="password" id="cnToken" placeholder="Token personale (fine-grained consigliato)" aria-label="Token GitHub" autocomplete="off">
-<div class="actions" style="border:0;padding-top:.25rem">
-<button onclick="connectGithub()">🔗 Collega e verifica</button>
-<button class="secondary" onclick="testConnection()">🔍 Verifica</button>
-<button class="danger" onclick="disconnectGithub()">Scollega</button>
-</div>
-<ul id="connChecks" class="checks"></ul>
-<details><summary class="meta" style="cursor:pointer">Permessi consigliati per il token</summary>
-<ul class="meta"><li>Repository: solo quelle che vuoi gestire.</li><li><b>Contents: Read and write</b> per caricare ZIP e annullare.</li><li><b>Pages: Read</b> per leggere lo stato dei siti.</li><li><b>Metadata: Read</b> (obbligatorio, automatico).</li></ul>
-<a class="btn-code" style="display:inline-block;margin-top:.4rem" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Crea un token fine-grained ↗</a>
-</details>
-</div>
-<div class="card" style="margin-bottom:1rem"><h3 class="card-title">🔐 Sicurezza</h3>
-<p class="meta" id="secStatus"></p>
-<p class="meta">La password cifra il token GitHub (AES-GCM, chiave derivata con PBKDF2). Preferiti, note, gruppi e cache delle app restano leggibili sul dispositivo: non sono segreti.</p>
-<div class="actions" style="border:0;padding-top:.25rem"><button onclick="lockNow()">🔒 Blocca ora</button><button class="secondary" onclick="changePassword()">🔑 Cambia password</button><button class="secondary" id="bioBtn">👆 Attiva sblocco biometrico</button></div>
-<label class="meta" for="lockSel" style="display:block;margin-top:.6rem">Blocco automatico dopo inattività o app in background:</label>
-<select id="lockSel" onchange="setLockMin(this.value)" aria-label="Minuti prima del blocco automatico"><option value="1">1 minuto</option><option value="5">5 minuti</option><option value="15">15 minuti</option><option value="30">30 minuti</option></select>
-<p class="meta" id="secMsg" aria-live="polite"></p></div>
-<div class="card"><h3 class="card-title">Dati su questo dispositivo</h3>
-<p class="meta">Preferiti, note, gruppi, loghi e regole sono salvati solo nel browser. Il token non entra mai nel backup.</p>
-<div class="actions" style="border:0"><button class="secondary" onclick="exportBackup()">💾 Backup impostazioni</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">📥 Ripristina backup</button></div></div>
-</section>
-
-</div>
-<script src="./utils.js"></script>
-<script src="./vault.js"></script>
-<script src="./app.js"></script>
+<nav class="bottom-nav" aria-label="Sezioni">
+<button id="navApps" class="active" onclick="showPage('apps')"><span class="ni">📱</span><span>App</span></button>
+<button id="navConn" onclick="showPage('conn')"><span class="ni">🔌</span><span id="navConnLbl">Connettori</span></button>
+<button id="navSet" onclick="showPage('set')"><span class="ni">⚙️</span><span>Impostazioni</span></button>
+</nav>
+<script src="./utils.js?v=32.0"></script>
+<script src="./vault.js?v=32.0"></script>
+<script src="./app.js?v=32.0"></script>
 </body>
 </html>

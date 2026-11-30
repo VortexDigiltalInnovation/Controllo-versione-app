@@ -1,6 +1,6 @@
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(r=>r.update());}
-const APP_VERSION='30.0.0';
+const APP_VERSION='32.0.0';
 const $=id=>document.getElementById(id);
 $('appVer').textContent='v'+APP_VERSION.replace(/\.0$/,'');
 document.title='PWA Control Center v'+APP_VERSION;
@@ -8,17 +8,30 @@ const userEl=$('userInput'),typeEl=$('accountType'),tokenEl=$('tokenInput'),grid
 userEl.value=localStorage.getItem('pwa_gh_user')||'';
 tokenEl.value='';
 typeEl.value=localStorage.getItem('pwa_gh_type')||'auto';
-let isLoading=false,DATA=[],LAST_AT=null,STALE=false,RATE=null;
-const CACHE_KEY='pwa_cache_v30',SEEN_KEY='pwa_seen_v30';
+let isLoading=false,DATA=[],LAST_AT=null,STALE=false,RATE=null,PENDING_OPEN='',INTEG=null;
+const CACHE_KEY='pwa_cache_v32',SEEN_KEY='pwa_seen_v32';
 function storeSettings(){localStorage.setItem('pwa_gh_user',userEl.value.trim());localStorage.setItem('pwa_gh_type',typeEl.value);persistToken(tokenEl.value.trim());}
-function saveAndReload(){storeSettings();loadAll();}
+function saveAndReload(){storeSettings();showPage('apps');loadAll();}
 function wipeToken(){tokenEl.value='';persistToken('');}
 function clearToken(){wipeToken();loadAll();}
 async function hardReset(){
 try{const regs=await navigator.serviceWorker.getRegistrations();for(const r of regs)await r.unregister();const keys=await caches.keys();for(const k of keys)await caches.delete(k);}catch{}
 localStorage.removeItem(CACHE_KEY);location.reload();}
 function headers(raw=false){const h={Accept:'application/vnd.github+json'};const t=tokenEl.value.trim();if(t)h.Authorization=`Bearer ${t}`;if(raw)h.Accept='application/vnd.github.raw+json';return h;}
-async function api(url){const res=await fetch(url,{headers:headers(),cache:'no-store'});trackRate(res);if(res.status===403||res.status===429){const reset=res.headers.get('x-ratelimit-reset');throw new Error(reset?`Rate limit GitHub. Riprova alle ${new Date(reset*1000).toLocaleTimeString('it-IT')}`:'Rate limit GitHub o permessi token insufficienti.');}if(!res.ok){let m=`HTTP ${res.status}`;try{const j=await res.json();if(j.message)m+=`: ${j.message}`}catch{};throw new Error(m);}return res.json();}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function ghFetch(url,opts){
+for(let n=0;;n++){
+let res;
+try{res=await fetch(url,opts);}
+catch(e){if(n<2){await sleep(800*2**n);continue;}throw e;}
+trackRate(res);
+const w=rateLimitWait(res.status,res.headers,Date.now());
+if(w!==null){
+if(w<=90000&&n<3){statsEl.textContent=`⏳ Limite GitHub raggiunto: riprovo tra ${Math.ceil(w/1000)} s...`;await sleep(w);continue;}
+throw new Error(`Rate limit GitHub. Riprova alle ${new Date(Date.now()+w).toLocaleTimeString('it-IT')}`);}
+if(res.status>=500&&n<2){await sleep(800*2**n);continue;}
+return res;}}
+async function api(url){const res=await ghFetch(url,{headers:headers(),cache:'no-store'});if(!res.ok){let m=`HTTP ${res.status}`;try{const j=await res.json();if(j.message)m+=`: ${j.message}`}catch{};throw new Error(m);}return res.json();}
 async function raw(url){try{const r=await fetch(url,{headers:headers(true),cache:'no-store'});trackRate(r);return r.ok?await r.text():null;}catch{return null;}}
 async function live(url){try{const s=url.includes('?')?'&':'?';const r=await fetch(`${url}${s}nocache=${Date.now()}`,{cache:'no-store'});return r.ok?await r.text():null;}catch{return null;}}
 function trackRate(res){
@@ -152,7 +165,7 @@ const vb=d.kind==='manual'?'badge-manual':d.kind==='fallback'?'badge-fallback':'
 const t=document.createElement('div');
 t.className='card tile'+(d.problems.length?' problem':'');
 t.dataset.name=d.name.toLowerCase();t.dataset.pages=d.pagesOk?'1':'0';t.dataset.problem=d.problems.length?'1':'0';t.dataset.key=`${d.owner}/${d.name}`;
-t.innerHTML=`<a class="tile-link" href="${esc(href)}" target="_blank" rel="noopener" aria-label="Apri ${esc(d.name)}, versione ${esc(d.version)}">${logoHtml(d)}<span class="tile-name">${esc(d.name)}</span><span class="badge ${vb}">${esc(d.version)}</span></a>${fav?'<span class="tile-mark tl" title="Preferito">⭐</span>':''}${d.problems.length?`<span class="tile-mark tr" title="${esc(d.problems.join(' · '))}">⚠️</span>`:''}${changed?'<span class="tile-mark bl" title="Versione cambiata">🆕</span>':''}<button class="tile-info" aria-label="Dettagli di ${esc(d.name)}" title="Dettagli" onclick="openDetails('${esc(d.name)}')">ℹ️</button>`;
+t.innerHTML=`<a class="tile-link" href="${esc(href)}" target="_blank" rel="noopener" onclick="trackUse('${esc(d.owner)}/${esc(d.name)}')" aria-label="Apri ${esc(d.name)}, versione ${esc(d.version)}">${logoHtml(d)}<span class="tile-name">${esc(d.name)}</span><span class="badge ${vb}">${esc(d.version)}</span></a>${fav?'<span class="tile-mark tl" title="Preferito">⭐</span>':''}${d.problems.length?`<span class="tile-mark tr" title="${esc(d.problems.join(' · '))}">⚠️</span>`:''}${changed?'<span class="tile-mark bl" title="Versione cambiata">🆕</span>':''}<button class="tile-info" aria-label="Dettagli di ${esc(d.name)}" title="Dettagli" onclick="openDetails('${esc(d.name)}')">ℹ️</button>`;
 return t;}
 function openDetails(name){localStorage.setItem('pwa_view','full');searchEl.value=name;applyView();window.scrollTo(0,0);}
 function toggleView(){localStorage.setItem('pwa_view',localStorage.getItem('pwa_view')==='icons'?'full':'icons');applyView();}
@@ -173,7 +186,7 @@ card.innerHTML=`<div><div class="title-row"><label class="sel" title="Seleziona 
 <div class="badges" style="margin-top:.65rem"><span class="badge ${vb}">🏷️ ${esc(d.version)}</span>${changed?`<span class="badge badge-new">🆕 era ${esc(prev)}</span>`:''}<span class="badge badge-src">da ${esc(d.source)}</span><span class="badge ${d.private?'badge-priv':'badge-pub'}">${d.private?'🔒 Privata':'🌐 Pubblica'}</span>${dep}</div>
 ${probs?`<div class="badges" style="margin-top:.5rem">${probs}</div>`:''}
 <p class="meta" style="margin-top:.75rem">${esc(d.pagesMsg)}</p><p class="meta">📅 Aggiornato: <strong>${esc(d.commitDate)}</strong></p><div class="commit-box" style="margin-top:.65rem">${esc(d.commitMsg)}</div></div>
-<div><div class="actions">${d.pagesOk?`<a href="${esc(launch)}" target="_blank" rel="noopener" class="btn-launch">🚀 Avvia App</a>`:''}<a href="${esc(d.html_url)}" target="_blank" rel="noopener" class="btn-code">Codice</a><button class="btn-diag" aria-label="Aggiorna solo questa app" title="Aggiorna solo questa app" onclick="refreshOne('${esc(d.owner)}','${esc(d.name)}',this)">↻</button><button class="btn-diag" aria-label="Condividi o copia link" title="Condividi o copia link" onclick="shareApp('${esc(d.liveUrl)}','${esc(d.name)}')">🔗</button>${localStorage.getItem(`pwa_lastup_${d.owner}/${d.name}`)?`<button class="btn-diag" aria-label="Annulla ultimo caricamento ZIP" title="Annulla ultimo caricamento ZIP" onclick="undoUpload('${esc(d.owner)}','${esc(d.name)}')">↩️</button>`:''}<button class="btn-diag" aria-label="Carica un tuo ZIP nella repository" title="Carica un tuo ZIP nella repository" onclick="pickZip('${esc(d.owner)}','${esc(d.name)}')">⬆️ ZIP</button><button class="btn-diag" id="zip-${id}" title="Esporta repository in ZIP" onclick="exportRepo('${esc(d.owner)}','${esc(d.name)}','${esc(d.branch||'main')}',${d.private?1:0},'zip-${id}')">📦 ZIP</button><button class="btn-diag" onclick="toggleDiag(${id})">🔍</button></div>
+<div><div class="actions">${d.pagesOk?`<a href="${esc(launch)}" target="_blank" rel="noopener" class="btn-launch" onclick="trackUse('${esc(d.owner)}/${esc(d.name)}')">🚀 Avvia App</a>`:''}<a href="${esc(d.html_url)}" target="_blank" rel="noopener" class="btn-code">Codice</a><button class="btn-diag" aria-label="Aggiorna solo questa app" title="Aggiorna solo questa app" onclick="refreshOne('${esc(d.owner)}','${esc(d.name)}',this)">↻</button><button class="btn-diag" aria-label="Condividi o copia link" title="Condividi o copia link" onclick="shareApp('${esc(d.liveUrl)}','${esc(d.name)}')">🔗</button>${localStorage.getItem(`pwa_lastup_${d.owner}/${d.name}`)?`<button class="btn-diag" aria-label="Annulla ultimo caricamento ZIP" title="Annulla ultimo caricamento ZIP" onclick="undoUpload('${esc(d.owner)}','${esc(d.name)}')">↩️</button>`:''}<button class="btn-diag" aria-label="Copia la scorciatoia per la schermata Home" title="Scorciatoia: copia un link da aggiungere alla schermata Home" onclick="copyShortcut('${esc(d.owner)}','${esc(d.name)}')">📌</button><button class="btn-diag" aria-label="Carica un tuo ZIP nella repository" title="Carica un tuo ZIP nella repository" onclick="pickZip('${esc(d.owner)}','${esc(d.name)}')">⬆️ ZIP</button><button class="btn-diag" id="zip-${id}" title="Esporta repository in ZIP" onclick="exportRepo('${esc(d.owner)}','${esc(d.name)}','${esc(d.branch||'main')}',${d.private?1:0},'zip-${id}')">📦 ZIP</button><button class="btn-diag" onclick="toggleDiag(${id})">🔍</button></div>
 <div style="display:flex;gap:.4rem;margin-top:.5rem"><input class="ver-input" id="ver-${id}" placeholder="es. 2.25.4" value="${d.kind==='manual'?esc(d.version):''}"><button class="secondary" onclick="setManual('${esc(d.owner)}','${esc(d.name)}','ver-${id}')">Salva versione</button></div>
 <details style="margin-top:.5rem"><summary class="meta" style="cursor:pointer">⚙️ Regola versione</summary><div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem"><input id="cf-${id}" placeholder="file, es. vs/shell.js" value="${esc((d.cfg&&d.cfg.file)||'')}"><input id="cv-${id}" placeholder="variabile, es. VS_VERSION" value="${esc((d.cfg&&d.cfg.variable)||'')}"><button class="secondary" onclick="setCfg('${esc(d.owner)}','${esc(d.name)}',${id})">Salva regola</button></div></details>
 <details style="margin-top:.5rem"><summary class="meta" style="cursor:pointer">🖼️ Logo</summary><div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem"><button class="secondary" onclick="pickLogoFile('${esc(d.owner)}','${esc(d.name)}')">Scegli logo</button><button class="secondary" onclick="removeLogo('${esc(d.owner)}','${esc(d.name)}')">Usa logo automatico</button></div><p class="meta" style="margin-top:.3rem">Il logo automatico viene letto dal manifest o dall'icona dell'app.</p></details>
@@ -219,9 +232,10 @@ list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='problem'?(b.
 list=[...list.filter(d=>FAV.has(`${d.owner}/${d.name}`)),...list.filter(d=>!FAV.has(`${d.owner}/${d.name}`))];
 const seen=JSON.parse(localStorage.getItem(SEEN_KEY)||'{}');
 const iconsView=localStorage.getItem('pwa_view')==='icons';
-gridEl.classList.toggle('icons',iconsView);$('favModeBtn').textContent=localStorage.getItem('pwa_favmode')==='1'?'⭐ Solo preferiti: SÌ':'⭐ Solo preferiti: NO';$('viewBtn').textContent=iconsView?'📋 Vista completa':'🔲 Solo icone e versione';
+gridEl.classList.toggle('icons',iconsView);$('favModeBtn').textContent=localStorage.getItem('pwa_favmode')==='1'?'⭐ Solo preferiti: SÌ':'⭐ Solo preferiti: NO';$('viewBtn').textContent=iconsView?'📋 Completa':'🔲 Icone';
 refreshGroups();
 gridEl.innerHTML='';list.forEach(d=>gridEl.appendChild(iconsView?renderTile(d,seen):renderCard(d,seen)));
+renderTopUsed(iconsView);maybeOpen();
 if(!list.length&&DATA.length)gridEl.innerHTML='<p style="color:#94a3b8">Nessuna app corrisponde ai filtri.</p>';}
 function refreshGroups(){
 const cur=groupSel.value,gs=[...new Set(DATA.map(groupOf).filter(Boolean))].sort();
@@ -290,7 +304,7 @@ catch(e){errors.push(`${d.name}: ${friendlyError(e.message)}`);}}
 if(entries.length){downloadBlob(makeZip(entries),`repository-selezionate-${new Date().toISOString().slice(0,10)}.zip`);statsEl.textContent=`${entries.length} repository esportate in un unico ZIP`;logEvent('ZIP multiplo','',`${entries.length} repository`);}
 if(errors.length){alertEl.textContent=`Non esportate: ${errors.join(' · ')}`;alertEl.style.display='block';}
 updateSelBtn();}
-const BACKUP_PREFIXES=['pwa_ver_','pwa_cfg_','pwa_note_','pwa_logo_','pwa_group_'],BACKUP_KEYS=['pwa_fav','pwa_gh_user','pwa_gh_type','pwa_big'];
+const BACKUP_PREFIXES=['pwa_ver_','pwa_cfg_','pwa_note_','pwa_logo_','pwa_group_','pwa_use_'],BACKUP_KEYS=['pwa_fav','pwa_gh_user','pwa_gh_type','pwa_big'];
 async function exportBackup(){
 const data={};
 for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(BACKUP_KEYS.includes(k)||BACKUP_PREFIXES.some(p=>k.startsWith(p)))data[k]=localStorage.getItem(k);}
@@ -321,6 +335,7 @@ function toggleBig(){localStorage.setItem('pwa_big',localStorage.getItem('pwa_bi
 applyBig();
 (function(){const qs=new URLSearchParams(location.search);
 if(qs.get('q'))searchEl.value=qs.get('q');
+PENDING_OPEN=qs.get('open')||'';
 const f=qs.get('filter');
 if(f==='problems'){onlyProbEl.checked=true;onlyPagesEl.checked=false;}
 if(f==='fav'||localStorage.getItem('pwa_favmode')==='1'){onlyFavEl.checked=true;onlyPagesEl.checked=false;}})();
@@ -355,14 +370,31 @@ await Promise.all([worker(),worker(),worker(),worker()]);
 saveCache(userEl.value.trim());applyView();
 statsEl.textContent=`${favs.length-errors.length}/${favs.length} preferiti aggiornati`;
 if(errors.length){alertEl.textContent=`Non aggiornati: ${errors.join(' · ')}`;alertEl.style.display='block';}}
+const PAGES={apps:{view:'mainView',nav:'navApps',hash:''},conn:{view:'connPage',nav:'navConn',hash:'#connettori'},set:{view:'settingsPage',nav:'navSet',hash:'#impostazioni'}};
 function showPage(p){
-const conn=p==='conn';
-$('mainView').style.display=conn?'none':'block';$('connPage').style.display=conn?'block':'none';
-$('navApps').classList.toggle('active',!conn);$('navConn').classList.toggle('active',conn);
-if(conn){syncConnForm();renderConnStatus();}
-if(conn&&location.hash!=='#connettori')history.replaceState(null,'','#connettori');
-else if(!conn&&location.hash==='#connettori')history.replaceState(null,'',location.pathname+(location.search||''));}
-function route(){showPage(location.hash==='#connettori'?'conn':'apps');}
+if(!PAGES[p])p='apps';
+for(const k of Object.keys(PAGES)){const on=k===p;$(PAGES[k].view).style.display=on?'block':'none';$(PAGES[k].nav).classList.toggle('active',on);}
+if(p==='conn'){syncConnForm();renderConnStatus();}
+if(p==='set'){renderSettings();checkIntegrity(false);}
+const h=PAGES[p].hash;
+if(h&&location.hash!==h)history.replaceState(null,'',h);
+else if(!h&&location.hash)history.replaceState(null,'',location.pathname+(location.search||''));
+if(typeof window.scrollTo==='function')window.scrollTo(0,0);}
+function route(){const h=location.hash;showPage(h==='#connettori'?'conn':h==='#impostazioni'?'set':'apps');}
+function setViewPref(v){localStorage.setItem('pwa_view',v==='icons'?'icons':'full');applyView();}
+function renderSettings(){
+$('bigChk').checked=localStorage.getItem('pwa_big')==='1';
+$('viewSel').value=localStorage.getItem('pwa_view')==='icons'?'icons':'full';
+$('favChk').checked=localStorage.getItem('pwa_favmode')==='1';
+const lb=+localStorage.getItem('pwa_lastbackup')||0;
+$('lastBackup').textContent=lb?`Ultimo backup: ${new Date(lb).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}`:'Nessun backup eseguito.';
+$('infoVer').textContent=`Versione ${APP_VERSION} · Blocco ${VAULT?'attivo':'non configurato'} · Biometria ${VAULT&&VAULT.bio?'attiva':'non attiva'}`;
+renderSecurity();}
+async function wipeAll(){
+if(!confirm('Cancellare TUTTI i dati di questo dispositivo?\nToken, password, preferiti, note, loghi e cache verranno eliminati.'))return;
+if(!confirm('Ultima conferma: l\'operazione non si può annullare. Hai fatto un backup?'))return;
+try{const regs=await navigator.serviceWorker.getRegistrations();for(const r of regs)await r.unregister();const keys=await caches.keys();for(const k of keys)await caches.delete(k);}catch{}
+localStorage.clear();sessionStorage.clear();location.href=location.pathname;}
 function syncConnForm(){$('cnUser').value=userEl.value;$('cnType').value=typeEl.value;$('cnToken').value=tokenEl.value;}
 function renderConnStatus(){
 let c=null;try{c=JSON.parse(localStorage.getItem('pwa_conn')||'null');}catch{}
@@ -370,7 +402,7 @@ const ok=!!(c&&c.ok);
 $('connBadge').className='badge '+(ok?'badge-ok':'badge-fallback');
 $('connBadge').textContent=ok?`🟢 Connesso come @${c.login}`:(tokenEl.value.trim()?'⚪ Token inserito, da verificare':'⚪ Non connesso');
 $('connWhen').textContent=c&&c.at?`Ultima verifica: ${new Date(c.at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}`:'Mai verificato';
-$('navConn').textContent=`🔌 Connettori ${ok?'🟢':'⚪'}`;
+$('navConnLbl').textContent=`Connettori ${ok?'🟢':'⚪'}`;
 $('cnKind').textContent=`Tipo di token: ${tokenKind(tokenEl.value)}`;}
 async function testConnection(){
 const out=$('connChecks'),rows=[];
@@ -427,8 +459,7 @@ localStorage.setItem(`pwa_logo_${LOGO_TARGET.owner}/${LOGO_TARGET.name}`,c.toDat
 applyView();statsEl.textContent=`Logo di ${LOGO_TARGET.name} aggiornato`;
 }catch(e){alertEl.textContent=`Logo non valido: ${e.message}`;alertEl.style.display='block';}}
 async function apiWrite(url,method,body){
-const res=await fetch(url,{method,headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(body)});
-trackRate(res);
+const res=await ghFetch(url,{method,headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(body)});
 if(!res.ok){let m=`HTTP ${res.status}`;try{const j=await res.json();if(j.message)m+=`: ${j.message}`}catch{};throw new Error(m);}
 return res.json();}
 function logEvent(type,repo,detail){let L=[];try{L=JSON.parse(localStorage.getItem('pwa_log')||'[]');}catch{}L.unshift({at:Date.now(),type,repo,detail});localStorage.setItem('pwa_log',JSON.stringify(L.slice(0,60)));}
@@ -438,6 +469,7 @@ function clearLog(){localStorage.removeItem('pwa_log');$('logList').textContent=
 function pickZip(owner,name){
 if(!tokenEl.value.trim()){alertEl.textContent='Per caricare un ZIP serve un token GitHub con permesso di scrittura (Contents: Read and write, oppure scope repo).';alertEl.style.display='block';return;}
 UP={owner,name};$('upFile').click();}
+function loadJob(o,n){try{return JSON.parse(localStorage.getItem(`pwa_upjob_${o}/${n}`)||'null');}catch{return null;}}
 function upTargets(){
 if(!UP)return[];
 const strip=$('upStrip').checked?UP.root:'';
@@ -447,7 +479,8 @@ function upPlan(){return diffPlan(UP.existing,upTargets(),{del:$('upDel').checke
 function renderUpPreview(){
 if(!UP)return;
 const t=upTargets(),p=upPlan();
-$('upCount').textContent=UP.existing?`🆕 ${p.added.length} nuovi · ✏️ ${p.overwritten.length} sovrascritti · 🗑️ ${p.deleted.length} eliminati`:`${t.length} file da pubblicare (elenco esistente non disponibile)`;
+const rc=Object.keys(resumableBlobs(loadJob(UP.owner,UP.name),UP.fp,UP.branch,t.map(x=>x.path),Date.now())).length;
+$('upCount').textContent=(rc?`♻️ ${rc} file già caricati in precedenza (ripresa) · `:'')+(UP.existing?`🆕 ${p.added.length} nuovi · ✏️ ${p.overwritten.length} sovrascritti · 🗑️ ${p.deleted.length} eliminati`:`${t.length} file da pubblicare (elenco esistente non disponibile)`);
 const ow=new Set(p.overwritten);
 const lines=t.slice(0,25).map(x=>`${UP.existing?(ow.has(x.path)?'✏️':'🆕'):'•'} ${x.path}`);
 if(t.length>25)lines.push(`... e altri ${t.length-25} file`);
@@ -467,7 +500,8 @@ if(files.length>500)throw new Error(`troppi file (${files.length}, massimo 500)`
 const bad=files.find(e=>unsafePath(e.name));if(bad)throw new Error(`percorso non sicuro: ${bad.name}`);
 const d=DATA.find(x=>x.owner===UP.owner&&x.name===UP.name);
 const branch=(d&&d.branch)||'main';
-UP={...UP,u8,files,root:commonRoot(files.map(e=>e.name)),branch,zipName:f.name,existing:null};
+const fp=await sha256hex(u8);
+UP={...UP,fp,u8,files,root:commonRoot(files.map(e=>e.name)),branch,zipName:f.name,existing:null};
 $('upTitle').textContent=`Carica ZIP in ${UP.owner}/${UP.name}`;
 $('upInfo').textContent=`${f.name} · ${(f.size/1024).toFixed(0)} KB · branch «${branch}»`;
 $('upStrip').checked=!!UP.root;$('upStripLbl').style.display=UP.root?'flex':'none';$('upStripName').textContent=UP.root;
@@ -503,12 +537,18 @@ let summary=`Pubblicare ${targets.length} file in ${owner}/${name}`+(newBranch?`
 if(existing)summary+=`Nuovi: ${plan.added.length} · Sovrascritti: ${plan.overwritten.length}`+(wantDel?` · Eliminati: ${plan.deleted.length}`:'')+`\n`;
 if(!confirm(summary)){go.disabled=false;return;}
 if(wantDel&&plan.deleted.length&&!confirm(`ATTENZIONE: verranno eliminati ${plan.deleted.length} file non presenti nello ZIP. Confermi?`)){go.disabled=false;return;}
-const tree=[];let done=0;const queue=[...targets];bar.max=targets.length;bar.value=0;
-async function worker(){while(queue.length){const t=queue.shift();
-const data=await extractZipEntry(u8,t.entry);
-const blob=await apiWrite(`${base}/git/blobs`,'POST',{content:toB64(data),encoding:'base64'});
-tree.push({path:t.path,mode:'100644',type:'blob',sha:blob.sha});
-done++;bar.value=done;prog.textContent=`Caricamento file ${done}/${targets.length}...`;}}
+const jobKey=`pwa_upjob_${owner}/${name}`;
+const reuse=resumableBlobs(loadJob(owner,name),UP.fp,branch,targets.map(t=>t.path),Date.now());
+const blobs={...reuse};
+const saveJob=()=>{try{localStorage.setItem(jobKey,JSON.stringify({fp:UP.fp,branch,zip:UP.zipName,at:Date.now(),blobs}));}catch{}};
+const tree=[];let done=0,failed=false;const queue=[...targets];bar.max=targets.length;bar.value=0;
+async function worker(){while(queue.length&&!failed){const t=queue.shift();
+try{
+let sha=blobs[t.path];
+if(!sha){const data=await extractZipEntry(u8,t.entry);const b=await apiWrite(`${base}/git/blobs`,'POST',{content:toB64(data),encoding:'base64'});sha=b.sha;blobs[t.path]=sha;saveJob();}
+tree.push({path:t.path,mode:'100644',type:'blob',sha});
+done++;bar.value=done;prog.textContent=`Caricamento file ${done}/${targets.length}...`+(Object.keys(reuse).length?` (♻️ ${Object.keys(reuse).length} riusati)`:'');
+}catch(e){failed=true;throw e;}}}
 await Promise.all([worker(),worker(),worker(),worker()]);
 if(wantDel)plan.deleted.forEach(p=>tree.push({path:p,mode:'100644',type:'blob',sha:null}));
 prog.textContent='Creazione commit...';
@@ -522,13 +562,16 @@ else{await apiWrite(`${base}/git/refs/heads/${encodeURIComponent(branch)}`,'PATC
 localStorage.setItem(`pwa_lastup_${owner}/${name}`,JSON.stringify({prev:parent,next:cm.sha,branch,at:Date.now(),files:targets.length}));
 logEvent('ZIP caricato',`${owner}/${name}`,`${branch}: ${targets.length} file`+(wantDel?`, ${plan.deleted.length} eliminati`:''));
 statsEl.textContent=`${targets.length} file pubblicati in ${name}. GitHub Pages ricostruirà il sito tra poco.`;}
+localStorage.removeItem(`pwa_upjob_${owner}/${name}`);
 prog.textContent='✅ Pubblicato';
 setTimeout(()=>{closeUp();refreshOne(owner,name,{});},900);
 }catch(e){
 let m=friendlyError(e.message);
 if(/HTTP (403|404)/.test(e.message))m='Il token non può scrivere su questa repository: serve Contents: Read and write (fine-grained) oppure scope repo.';
 if(/HTTP 409/.test(e.message))m='Repository vuota o branch in conflitto: crea prima un commit iniziale.';
-if(/HTTP 422/.test(e.message))m='Richiesta rifiutata da GitHub (es. il branch esiste già): scegli un altro nome.';
+if(/HTTP 422/.test(e.message))m='Richiesta rifiutata da GitHub (es. il branch esiste già o i file salvati non sono più validi): riprova.';
+const jb=loadJob(owner,name);if(/HTTP 422/.test(e.message))localStorage.removeItem(`pwa_upjob_${owner}/${name}`);
+else if(jb&&jb.fp===UP.fp&&Object.keys(jb.blobs||{}).length)m+=' ♻️ Puoi riprendere: riseleziona lo stesso ZIP e i file già caricati non verranno rinviati.';
 prog.textContent=`❌ ${m}`;go.disabled=false;}}
 async function undoUpload(owner,name){
 const key=`pwa_lastup_${owner}/${name}`;let lu=null;try{lu=JSON.parse(localStorage.getItem(key)||'null');}catch{}
@@ -544,7 +587,7 @@ statsEl.textContent=`Caricamento ZIP annullato in ${name}`;refreshOne(owner,name
 }catch(e){alertEl.textContent=`Annullamento non riuscito: ${friendlyError(e.message)}`;alertEl.style.display='block';}}
 
 
-/* ===== v31: sicurezza (password, biometria, blocco automatico) ===== */
+/* ===== v30: sicurezza (password, biometria, blocco automatico) ===== */
 let VAULT=null,VK=null,LOCKED=true,LOCK_MODE='unlock',LAST_ACTIVE=Date.now(),HIDDEN_AT=0,LEGACY_TOKEN='',BIO_OK=false;
 function loadVault(){try{return JSON.parse(localStorage.getItem('pwa_vault')||'null');}catch{return null;}}
 function saveVault(){localStorage.setItem('pwa_vault',JSON.stringify(VAULT));}
@@ -568,13 +611,21 @@ function afterUnlock(payload){
 hideLock();tokenEl.value=(payload&&payload.token)||'';LAST_ACTIVE=Date.now();
 localStorage.removeItem('pwa_fail');localStorage.removeItem('pwa_until');
 renderConnStatus();renderSecurity();
-if(userEl.value)loadAll();}
+if(userEl.value)loadAll();
+checkIntegrity(true);}
 async function submitLock(){
+const go=$('lkGo');if(go.dataset.busy==='1')return;
+go.dataset.busy='1';go.disabled=true;
+try{await submitLockInner();}
+catch(e){$('lkMsg').textContent=`Errore: ${e&&e.message?e.message:e}`;}
+finally{go.disabled=false;go.dataset.busy='0';}}
+async function submitLockInner(){
+if(typeof vaultCreate!=='function'||typeof vaultUnlockPassword!=='function')throw new Error('manca il file vault.js: caricalo nella repository, poi premi «Pulisci cache».');
 const pw=$('lkPw').value,msg=m=>{$('lkMsg').textContent=m;};
 if(LOCK_MODE==='setup'){
 if(pw.length<8)return msg('La password deve avere almeno 8 caratteri.');
 if(pw!==$('lkPw2').value)return msg('Le due password non coincidono.');
-msg('Creo il blocco...');
+msg('Creo il blocco: può richiedere qualche secondo...');
 const r=await vaultCreate(pw,{token:LEGACY_TOKEN||''});
 VAULT=r.vault;VK=r.vk;saveVault();
 sessionStorage.removeItem('pwa_gh_token');localStorage.removeItem('pwa_gh_token_p');localStorage.removeItem('pwa_gh_remember');
@@ -582,7 +633,7 @@ LOCK_MODE='unlock';afterUnlock({token:LEGACY_TOKEN});LEGACY_TOKEN='';return;}
 const until=+localStorage.getItem('pwa_until')||0;
 if(Date.now()<until)return msg(`Troppi tentativi. Riprova tra ${Math.ceil((until-Date.now())/1000)} secondi.`);
 if(!pw)return msg('Inserisci la password.');
-msg('Verifico...');
+msg('Verifico (qualche secondo)...');
 try{const r=await vaultUnlockPassword(VAULT,pw);VK=r.vk;afterUnlock(r.payload);}
 catch(e){const n=(+localStorage.getItem('pwa_fail')||0)+1;localStorage.setItem('pwa_fail',String(n));
 const wait=n>=3?Math.min(300,2**(n-2)):0;if(wait)localStorage.setItem('pwa_until',String(Date.now()+wait*1000));
@@ -595,41 +646,28 @@ function forgotPassword(){
 if(!confirm('Reimpostare la password?\nIl token GitHub salvato verrà CANCELLATO e dovrai crearne o incollarne uno nuovo. Note, preferiti e loghi restano.'))return;
 localStorage.removeItem('pwa_vault');localStorage.removeItem('pwa_fail');localStorage.removeItem('pwa_until');localStorage.removeItem('pwa_conn');
 VAULT=null;VK=null;LEGACY_TOKEN='';LOCK_MODE='setup';showLock();}
-async function bioGetPrf(credId,prfSalt){
+async function bioGet(credId,prfSalt){
 const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,allowCredentials:[{type:'public-key',id:credId}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:prfSalt}}}}});
 const r=a.getClientExtensionResults();
 if(!(r.prf&&r.prf.results&&r.prf.results.first))throw new Error('PRF_NON_SUPPORTATO');
 return new Uint8Array(r.prf.results.first);}
-async function bioVerify(credId){
-await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,allowCredentials:[{type:'public-key',id:credId}],userVerification:'required',timeout:60000}});}
 async function unlockBio(){
-try{const b=VAULT.bio;
-if(b.mode==='device'){await bioVerify(b64dec(b.credId));const r=await vaultUnlockBioFallback(VAULT);VK=r.vk;afterUnlock(r.payload);return;}
-const out=await bioGetPrf(b64dec(b.credId),b64dec(b.prfSalt));
+try{const b=VAULT.bio;const out=await bioGet(b64dec(b.credId),b64dec(b.prfSalt));
 const r=await vaultUnlockBio(VAULT,out);VK=r.vk;afterUnlock(r.payload);}
 catch(e){$('lkMsg').textContent=e.name==='NotAllowedError'?'Sblocco biometrico annullato. Usa la password.':'Biometria non riuscita. Usa la password.';}}
 async function enableBio(){
 if(LOCKED||!VK)return;
 const msg=m=>{$('secMsg').textContent=m;};
 if(!(await bioAvailable()))return msg('Questo dispositivo o browser non offre uno sblocco biometrico per le web app.');
-const createOpts=ext=>({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'PWA Control Center',id:location.hostname},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'dashboard',displayName:'Dashboard'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,extensions:ext}});
 try{
 const prfSalt=crypto.getRandomValues(new Uint8Array(32));
-const cred=await navigator.credentials.create(createOpts({prf:{}}));
+const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'PWA Control Center',id:location.hostname},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'dashboard',displayName:'Dashboard'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,extensions:{prf:{}}}});
 const ext=cred.getClientExtensionResults();
-if(ext.prf&&ext.prf.enabled){
-const out=await bioGetPrf(cred.rawId,prfSalt);
-await vaultAddBio(VAULT,VK,b64enc(new Uint8Array(cred.rawId)),b64enc(prfSalt),out);
-saveVault();msg('✅ Sblocco biometrico PRF attivato.');BIO_OK=true;renderSecurity();return;}
-throw new Error('PRF_NON_SUPPORTATO');
-}catch(e){
-try{
-const cred=await navigator.credentials.create(createOpts({}));
-await vaultAddBioFallback(VAULT,VK,b64enc(new Uint8Array(cred.rawId)));
-saveVault();msg('✅ Sblocco biometrico attivato in modalità compatibile. La password resta il recupero principale.');BIO_OK=true;
-}catch(e2){
-msg(e2.name==='NotAllowedError'?'Attivazione biometrica annullata.':`Attivazione non riuscita: ${e2.name==='NotAllowedError'?'operazione annullata':e2.message}`);
-}}
+if(!(ext.prf&&ext.prf.enabled))return msg('Il dispositivo non supporta l\'estensione PRF: lo sblocco biometrico non può cifrare i dati. Resta attiva la password.');
+const out=await bioGet(cred.rawId,prfSalt);
+await vaultAddBio(VAULT,VK,b64enc(new Uint8Array(cred.rawId)),b64enc(prfSalt),out);saveVault();
+msg('✅ Sblocco biometrico attivato.');BIO_OK=true;
+}catch(e){msg(e.message==='PRF_NON_SUPPORTATO'?'Il dispositivo non supporta l\'estensione PRF: resta attiva la password.':`Attivazione non riuscita: ${e.name==='NotAllowedError'?'operazione annullata':e.message}`);}
 renderSecurity();}
 function disableBio(){if(VAULT){VAULT.bio=null;saveVault();}$('secMsg').textContent='Sblocco biometrico disattivato.';renderSecurity();}
 async function changePassword(){
@@ -642,11 +680,20 @@ function setLockMin(v){localStorage.setItem('pwa_lock_min',String(v));renderSecu
 function renderSecurity(){
 const el=$('secStatus');if(!el)return;
 const bio=VAULT&&VAULT.bio;
-el.textContent=`🔐 Protezione attiva · Auto-blocco: ${(+localStorage.getItem('pwa_lock_min')||5)} min · Sblocco biometrico: ${bio?(bio.mode==='device'?'attivo (compatibile)':'attivo (PRF)'):'non attivo'}`;
+el.textContent=`🔐 Protezione attiva · Auto-blocco: ${(+localStorage.getItem('pwa_lock_min')||5)} min · Sblocco biometrico: ${bio?'attivo':'non attivo'}`;
 $('bioBtn').textContent=bio?'👆 Disattiva sblocco biometrico':'👆 Attiva sblocco biometrico';
 $('bioBtn').onclick=bio?disableBio:enableBio;
 $('lockSel').value=String(+localStorage.getItem('pwa_lock_min')||5);}
+function checkFiles(){
+const issues=[];
+if(typeof vaultCreate!=='function')issues.push('vault.js mancante');
+try{if(typeof getComputedStyle==='function'){const v=(getComputedStyle(document.documentElement).getPropertyValue('--css-v')||'').replace(/["'\s]/g,'');if(v!=='32.0')issues.push('style.css non aggiornato');}}catch{}
+$('lkFiles').textContent=issues.length?`⚠️ ${issues.join(' · ')}. Carica tutti i file della v32 e premi «Pulisci cache».`:'';
+return issues;}
+window.addEventListener('error',e=>{if(LOCKED&&$('lkMsg'))$('lkMsg').textContent='Errore: '+(e.message||'sconosciuto');});
+window.addEventListener('unhandledrejection',e=>{if(LOCKED&&$('lkMsg'))$('lkMsg').textContent='Errore: '+((e.reason&&e.reason.message)||e.reason||'sconosciuto');});
 function initLock(){
+checkFiles();
 VAULT=loadVault();
 LEGACY_TOKEN=sessionStorage.getItem('pwa_gh_token')||localStorage.getItem('pwa_gh_token_p')||'';
 LOCK_MODE=VAULT?'unlock':'setup';
@@ -657,5 +704,73 @@ setInterval(()=>{if(!LOCKED&&VAULT&&Date.now()-LAST_ACTIVE>lockMs())lockNow();},
 document.addEventListener('visibilitychange',()=>{
 if(document.visibilityState==='hidden'){HIDDEN_AT=Date.now();}
 else if(!LOCKED&&HIDDEN_AT&&Date.now()-HIDDEN_AT>lockMs())lockNow();});}
+
+/* ===== v32: più usate, scorciatoie, riepilogo, integrità ===== */
+function usageOf(d){try{return (JSON.parse(localStorage.getItem(`pwa_use_${d.owner}/${d.name}`))||{}).n||0;}catch{return 0;}}
+function trackUse(key){const k='pwa_use_'+key;let u={n:0,last:0};try{u=JSON.parse(localStorage.getItem(k))||u;}catch{}u.n=(u.n||0)+1;u.last=Date.now();localStorage.setItem(k,JSON.stringify(u));}
+function renderTopUsed(iconsView){
+const box=$('topUsed');if(!box)return;
+const top=DATA.filter(d=>d.pagesOk).map(d=>({d,n:usageOf(d)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,6);
+if(iconsView||!top.length){box.style.display='none';box.innerHTML='';return;}
+box.style.display='block';box.innerHTML='<div class="meta" style="margin:.2rem 0 .4rem">⭐ Più usate</div><div class="top-row"></div>';
+const row=box.querySelector('.top-row');if(!row)return;
+top.forEach(x=>row.appendChild(renderTile(x.d,{})));}
+function maybeOpen(){
+if(!PENDING_OPEN||LOCKED)return;
+const d=DATA.find(x=>`${x.owner}/${x.name}`===PENDING_OPEN);if(!d)return;
+PENDING_OPEN='';trackUse(`${d.owner}/${d.name}`);
+const url=d.pagesOk?d.liveUrl:d.html_url;
+try{history.replaceState(null,'',location.pathname);}catch{}
+location.href=url;}
+async function copyShortcut(owner,name){
+const url=`${location.origin}${location.pathname}?open=${encodeURIComponent(owner+'/'+name)}`;
+try{if(navigator.share){await navigator.share({title:name,url});}else{await navigator.clipboard.writeText(url);}
+statsEl.textContent=`Link di ${name} pronto. In Chrome: ⋮ → Aggiungi a schermata Home, per un'icona che apre subito l'app.`;}
+catch(e){if(!e||e.name!=='AbortError')window.prompt('Copia questo link e aggiungilo alla schermata Home:',url);}}
+async function exportSummary(fmt,share){
+if(!DATA.length){statsEl.textContent='Nessun dato da esportare: carica prima le app.';return;}
+const text=buildSummary(DATA,fmt,{fav:getFav(),group:groupOf,when:new Date().toISOString()});
+const mime={csv:'text/csv',json:'application/json',md:'text/markdown'}[fmt]||'text/plain';
+const name=`riepilogo-app-${new Date().toISOString().slice(0,10)}.${fmt}`;
+const blob=new Blob([text],{type:mime+';charset=utf-8'});
+if(share&&navigator.canShare){try{const f=new File([blob],name,{type:mime});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Riepilogo app'});logEvent('Riepilogo condiviso','',fmt);return;}}catch(e){if(e&&e.name==='AbortError')return;}}
+downloadBlob(blob,name);statsEl.textContent=`Riepilogo ${fmt.toUpperCase()} creato (${DATA.length} app)`;logEvent('Riepilogo esportato','',fmt);}
+const INTEGRITY_FILES=['index.html','app.js','vault.js','utils.js','style.css','sw.js'];
+async function computeFingerprints(){const out={};
+for(const f of INTEGRITY_FILES){try{const r=await fetch('./'+f,{cache:'no-store'});if(r.ok)out[f]=await sha256hex(new Uint8Array(await r.arrayBuffer()));}catch{}}
+return out;}
+function loadBaseline(){try{return JSON.parse(localStorage.getItem('pwa_integrity')||'null');}catch{return null;}}
+function saveBaseline(files){localStorage.setItem('pwa_integrity',JSON.stringify({files,at:Date.now(),version:APP_VERSION}));}
+function renderIntegrityList(){
+const el=$('integList');if(!el||!INTEG)return;
+const bad=new Set((INTEG.cmp.changed||[]).concat(INTEG.cmp.added||[]));
+el.textContent=INTEGRITY_FILES.map(f=>`${INTEG.cur[f]?INTEG.cur[f].slice(0,12):'(non letto)'}  ${f}${bad.has(f)?'  ⚠️ cambiato':''}`).join('\n');}
+async function checkIntegrity(auto){
+const bar=$('integrityBar'),st=$('integStatus');
+let cur;try{cur=await computeFingerprints();}catch{return;}
+if(!Object.keys(cur).length){if(st)st.textContent='Impossibile leggere i file (offline?).';return;}
+let base=loadBaseline();
+if(!base){saveBaseline(cur);logEvent('Integrità','','impronta iniziale salvata');base=loadBaseline();}
+const cmp=compareFingerprints(base.files,cur);
+INTEG={cur,cmp,base};
+renderIntegrityList();
+if(cmp.ok){bar.style.display='none';if(st)st.textContent=`✅ File invariati rispetto all'impronta del ${new Date(base.at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})} (v${base.version}).`;return;}
+const upd=base.version!==APP_VERSION,list=cmp.changed.concat(cmp.added,cmp.removed).join(', ');
+bar.style.display='block';
+bar.style.background=upd?'#1e3a8a':'#7f1d1d';bar.style.color=upd?'#bfdbfe':'#fecaca';
+bar.innerHTML=upd?`🔄 App aggiornata da v${esc(base.version)} a v${APP_VERSION}. File cambiati: ${esc(list)}. <button class="secondary" onclick="acceptIntegrity()">Conferma aggiornamento</button>`
+:`⚠️ <b>File modificati senza cambio di versione:</b> ${esc(list)}. Se non li hai cambiati tu, controlla la repository della dashboard. <button class="secondary" onclick="acceptIntegrity()">Accetta</button>`;
+if(st)st.textContent=upd?'🔄 Aggiornamento rilevato: da confermare.':'⚠️ Modifiche non attese: verifica la repository.';}
+function acceptIntegrity(){if(!INTEG)return;saveBaseline(INTEG.cur);logEvent('Integrità','','impronta aggiornata');INTEG.cmp=compareFingerprints(INTEG.cur,INTEG.cur);INTEG.base=loadBaseline();$('integrityBar').style.display='none';$('integStatus').textContent='✅ Impronta aggiornata.';renderIntegrityList();}
+function dashRepo(){const h=location.hostname;if(!h.endsWith('.github.io'))return null;const owner=h.split('.')[0];return{owner,repo:location.pathname.split('/')[1]||`${owner}.github.io`};}
+async function verifyIntegrityManual(){
+await checkIntegrity(false);
+const r=dashRepo(),el=$('integCommits');if(!el)return;
+if(!r){el.textContent='Cronologia commit non disponibile: la dashboard non è su github.io.';return;}
+el.textContent='Leggo gli ultimi commit...';const lines=[];
+for(const f of INTEGRITY_FILES){try{const c=await api(`https://api.github.com/repos/${r.owner}/${r.repo}/commits?path=${encodeURIComponent(f)}&per_page=1`);
+if(c&&c.length)lines.push(`${f}: ${new Date(c[0].commit.author.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})} · ${c[0].commit.author.name} · ${String(c[0].commit.message).split('\n')[0].slice(0,60)}`);}
+catch(e){lines.push(`${f}: ${friendlyError(e.message)}`);}}
+el.textContent=lines.join('\n');}
 
 initLock();

@@ -102,4 +102,32 @@ function summarizePerms(repos){
 const s={total:repos.length,private:0,push:0,pages:0,noPush:[]};
 for(const r of repos){if(r.private)s.private++;if(r.has_pages)s.pages++;if(r.permissions&&r.permissions.push)s.push++;else s.noPush.push(r.name);}
 return s;}
-if(typeof module!=='undefined')module.exports={tokenKind,summarizePerms,diffPlan,toB64,pickLogo,parseZip,extractZipEntry,usableZipEntries,unsafePath,commonRoot,esc,norm,fromJson,fromText,fromName,parseBy,cfgVersion,friendlyError,crc32,makeZip};
+
+function rateLimitWait(status,h,now){
+const get=k=>h&&typeof h.get==='function'?h.get(k):null;
+if(status!==403&&status!==429)return null;
+const ra=get('retry-after');if(ra&&!isNaN(+ra))return Math.max(1000,(+ra)*1000);
+if(get('x-ratelimit-remaining')==='0'){const rs=+get('x-ratelimit-reset');return rs?Math.max(1000,rs*1000-now+1000):60000;}
+if(status===429)return 30000;
+return null;}
+function resumableBlobs(job,fp,branch,paths,now,maxAge){
+maxAge=maxAge||86400000;
+if(!job||job.fp!==fp||job.branch!==branch||!job.blobs||now-job.at>maxAge)return{};
+const out={};for(const p of paths)if(job.blobs[p])out[p]=job.blobs[p];return out;}
+async function sha256hex(u8){const d=await crypto.subtle.digest('SHA-256',u8);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+function compareFingerprints(base,cur){
+const changed=[],added=[],removed=[];
+for(const k of Object.keys(cur)){if(!(k in base))added.push(k);else if(base[k]!==cur[k])changed.push(k);}
+for(const k of Object.keys(base))if(!(k in cur))removed.push(k);
+return{changed,added,removed,ok:!changed.length&&!added.length&&!removed.length};}
+function csvCell(v){v=String(v??'');return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function summaryRows(data,meta){meta=meta||{};
+return data.map(d=>({app:d.name,account:d.owner,versione:d.version,fonte:d.source,pubblicata:d.pagesOk?'sì':'no',visibilita:d.private?'privata':'pubblica',deploy:d.deploy?d.deploy.status:'',problemi:(d.problems||[]).join(' | '),aggiornato:d.commitDate||'',preferito:meta.fav&&meta.fav.has(d.owner+'/'+d.name)?'sì':'no',gruppo:meta.group?meta.group(d):'',url:d.liveUrl||d.html_url||''}));}
+function buildSummary(data,fmt,meta){
+const rows=summaryRows(data,meta),when=(meta&&meta.when)||new Date().toISOString();
+if(fmt==='json')return JSON.stringify({generato:when,app:rows},null,2);
+if(fmt==='md'){const cols=['app','versione','pubblicata','deploy','problemi','aggiornato'];
+return `# Riepilogo app\n\nGenerato: ${when}\n\n| ${cols.join(' | ')} |\n| ${cols.map(()=>'---').join(' | ')} |\n`+rows.map(r=>'| '+cols.map(c=>String(r[c]).replace(/\|/g,'/')).join(' | ')+' |').join('\n')+'\n';}
+const cols=Object.keys(rows[0]||{app:'',versione:''});
+return '\ufeff'+[cols.join(';'),...rows.map(r=>cols.map(c=>csvCell(r[c])).join(';'))].join('\n')+'\n';}
+if(typeof module!=='undefined')module.exports={rateLimitWait,resumableBlobs,sha256hex,compareFingerprints,buildSummary,summaryRows,tokenKind,summarizePerms,diffPlan,toB64,pickLogo,parseZip,extractZipEntry,usableZipEntries,unsafePath,commonRoot,esc,norm,fromJson,fromText,fromName,parseBy,cfgVersion,friendlyError,crc32,makeZip};

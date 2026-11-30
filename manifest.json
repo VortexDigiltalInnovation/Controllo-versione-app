@@ -2,7 +2,7 @@
   "name": "PWA Control Center",
   "short_name": "PWA Admin",
   "description": "Dashboard per monitorare e avviare le tue PWA su GitHub Pages",
-  "version": "30.0.0",
+  "version": "32.0.0",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
@@ -64,6 +64,18 @@
       "name": "Connettori",
       "short_name": "Connettori",
       "url": "./index.html#connettori",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Impostazioni",
+      "short_name": "Impostazioni",
+      "url": "./index.html#impostazioni",
       "icons": [
         {
           "src": "./icon-192.png",
