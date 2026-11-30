@@ -1,4 +1,4 @@
-:root{--css-v:"32.0"}
+:root{--css-v:"33.0"}
 
 :root{--bg:#0f172a;--card:#1e293b;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--border:#334155}
 *{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:1rem}.container{max-width:1200px;margin:0 auto}
@@ -99,3 +99,4 @@ dialog{max-height:90vh;overflow:auto}
 .topused{margin-bottom:.8rem}.top-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:.5rem}
 .top-row .card.tile{padding:.5rem .2rem}.top-row .tile .app-logo{width:48px;height:48px;border-radius:12px}
 #integrityBar button{margin-left:.4rem;min-height:40px}
+.conn-badge-row{margin-top:.35rem}.conn-badge-row .badge{display:inline-block;max-width:100%;overflow-wrap:anywhere}

@@ -1,0 +1,2 @@
+const V=require('./vault.js');
+(async()=>{const s=await V.vaultCreate('pw','tok');const vk=await V.vaultUnlockPassword(s,'pw');await V.vaultAddQuick(s,vk);const r=await V.vaultUnlockQuick(s);console.log(r.payload.token==='tok'?'QUICK OK':'QUICK FAIL');})().catch(e=>{console.error('ERR',e);process.exit(1)});

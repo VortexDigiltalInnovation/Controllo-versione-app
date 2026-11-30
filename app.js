@@ -1,6 +1,6 @@
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(r=>r.update());}
-const APP_VERSION='32.0.0';
+const APP_VERSION='33.0.0';
 const $=id=>document.getElementById(id);
 $('appVer').textContent='v'+APP_VERSION.replace(/\.0$/,'');
 document.title='PWA Control Center v'+APP_VERSION;
@@ -9,7 +9,7 @@ userEl.value=localStorage.getItem('pwa_gh_user')||'';
 tokenEl.value='';
 typeEl.value=localStorage.getItem('pwa_gh_type')||'auto';
 let isLoading=false,DATA=[],LAST_AT=null,STALE=false,RATE=null,PENDING_OPEN='',INTEG=null;
-const CACHE_KEY='pwa_cache_v32',SEEN_KEY='pwa_seen_v32';
+const CACHE_KEY='pwa_cache_v33',SEEN_KEY='pwa_seen_v33';
 function storeSettings(){localStorage.setItem('pwa_gh_user',userEl.value.trim());localStorage.setItem('pwa_gh_type',typeEl.value);persistToken(tokenEl.value.trim());}
 function saveAndReload(){storeSettings();showPage('apps');loadAll();}
 function wipeToken(){tokenEl.value='';persistToken('');}
@@ -652,22 +652,29 @@ const r=a.getClientExtensionResults();
 if(!(r.prf&&r.prf.results&&r.prf.results.first))throw new Error('PRF_NON_SUPPORTATO');
 return new Uint8Array(r.prf.results.first);}
 async function unlockBio(){
-try{const b=VAULT.bio;const out=await bioGet(b64dec(b.credId),b64dec(b.prfSalt));
+try{const b=VAULT.bio;
+if(b.mode==='quick'){if(!(await bioAvailable()))throw new Error('Biometria non disponibile');await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,userVerification:'required',timeout:60000}});
+const r=await vaultUnlockQuick(VAULT);VK=r.vk;afterUnlock(r.payload);return;}
+const out=await bioGet(b64dec(b.credId),b64dec(b.prfSalt));
 const r=await vaultUnlockBio(VAULT,out);VK=r.vk;afterUnlock(r.payload);}
 catch(e){$('lkMsg').textContent=e.name==='NotAllowedError'?'Sblocco biometrico annullato. Usa la password.':'Biometria non riuscita. Usa la password.';}}
 async function enableBio(){
 if(LOCKED||!VK)return;
 const msg=m=>{$('secMsg').textContent=m;};
-if(!(await bioAvailable()))return msg('Questo dispositivo o browser non offre uno sblocco biometrico per le web app.');
+if(!(await bioAvailable())){msg('Questo dispositivo o browser non offre uno sblocco biometrico per le web app.');return;}
 try{
 const prfSalt=crypto.getRandomValues(new Uint8Array(32));
 const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'PWA Control Center',id:location.hostname},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'dashboard',displayName:'Dashboard'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,extensions:{prf:{}}}});
 const ext=cred.getClientExtensionResults();
-if(!(ext.prf&&ext.prf.enabled))return msg('Il dispositivo non supporta l\'estensione PRF: lo sblocco biometrico non può cifrare i dati. Resta attiva la password.');
-const out=await bioGet(cred.rawId,prfSalt);
-await vaultAddBio(VAULT,VK,b64enc(new Uint8Array(cred.rawId)),b64enc(prfSalt),out);saveVault();
-msg('✅ Sblocco biometrico attivato.');BIO_OK=true;
-}catch(e){msg(e.message==='PRF_NON_SUPPORTATO'?'Il dispositivo non supporta l\'estensione PRF: resta attiva la password.':`Attivazione non riuscita: ${e.name==='NotAllowedError'?'operazione annullata':e.message}`);}
+const prfOn=!!(ext.prf&&ext.prf.enabled);
+let out=null,diag='PRF non richiesto';
+if(prfOn){try{out=await bioGet(cred.rawId,prfSalt);diag='PRF restituito';}catch(e){out=null;diag='PRF non restituito: '+e.message;}}
+if(out){await vaultAddBio(VAULT,VK,b64enc(new Uint8Array(cred.rawId)),b64enc(prfSalt),out);saveVault();msg('✅ Sblocco biometrico attivato (PRF).');BIO_OK=true;}
+else{try{await vaultAddQuick(VAULT,VK);saveVault();msg('✅ Sblocco rapido attivato. La verifica biometrica protegge l\'apertura della dashboard; la password resta necessaria per modificare la sicurezza.');BIO_OK=true;}
+catch(e){msg('Attivazione non riuscita: '+e.message);}}
+$('bioDiag').textContent='Diagnostica: '+(prfOn?'PRF richiesto · ':'PRF non dichiarato · ')+diag;
+}catch(e){msg(`Attivazione non riuscita: ${e.name==='NotAllowedError'?'operazione annullata':e.message}`);
+$('bioDiag').textContent='Diagnostica: errore '+(e.name||'sconosciuto')+' · '+(e.message||'');}
 renderSecurity();}
 function disableBio(){if(VAULT){VAULT.bio=null;saveVault();}$('secMsg').textContent='Sblocco biometrico disattivato.';renderSecurity();}
 async function changePassword(){
@@ -687,8 +694,8 @@ $('lockSel').value=String(+localStorage.getItem('pwa_lock_min')||5);}
 function checkFiles(){
 const issues=[];
 if(typeof vaultCreate!=='function')issues.push('vault.js mancante');
-try{if(typeof getComputedStyle==='function'){const v=(getComputedStyle(document.documentElement).getPropertyValue('--css-v')||'').replace(/["'\s]/g,'');if(v!=='32.0')issues.push('style.css non aggiornato');}}catch{}
-$('lkFiles').textContent=issues.length?`⚠️ ${issues.join(' · ')}. Carica tutti i file della v32 e premi «Pulisci cache».`:'';
+try{if(typeof getComputedStyle==='function'){const v=(getComputedStyle(document.documentElement).getPropertyValue('--css-v')||'').replace(/["'\s]/g,'');if(v!=='33.0')issues.push('style.css non aggiornato');}}catch{}
+$('lkFiles').textContent=issues.length?`⚠️ ${issues.join(' · ')}. Carica tutti i file della v33 e premi «Pulisci cache».`:'';
 return issues;}
 window.addEventListener('error',e=>{if(LOCKED&&$('lkMsg'))$('lkMsg').textContent='Errore: '+(e.message||'sconosciuto');});
 window.addEventListener('unhandledrejection',e=>{if(LOCKED&&$('lkMsg'))$('lkMsg').textContent='Errore: '+((e.reason&&e.reason.message)||e.reason||'sconosciuto');});

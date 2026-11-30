@@ -85,3 +85,9 @@ Nota: nella tua dashboard puoi aprire il pulsante 🔍 per vedere i log di ogni 
 - Limiti API: attesa e nuovi tentativi automatici (fino a 90 secondi) su 403/429 con limite raggiunto e su errori 5xx o di rete.
 - Test interfaccia sul telefono: apri /uitest.html, sblocca la dashboard nel riquadro e premi "Esegui controlli" (larghezze 320-412 px: nessun scorrimento orizzontale, pulsanti dentro lo schermo, altezza minima, testo >= 16px, navigazione).
 - Test Node: `node tests/features.js` (ripresa, limiti, riepilogo, integrita).
+
+## v33
+- Rimosso il riquadro blu con i dettagli della versione.
+- In Connettori il badge di GitHub va su una riga sotto il titolo, così non schiaccia piu il titolo.
+- Biometria: se PRF non e dichiarato o non restituisce la chiave, non si ferma piu subito; attiva lo sblocco rapido con verifica biometrica. La password resta necessaria per modificare la sicurezza.
+- Aggiunta diagnostica del biometrico in Impostazioni -> Sicurezza.

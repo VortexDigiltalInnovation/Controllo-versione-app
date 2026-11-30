@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>PWA Control Center v32</title>
+<title>PWA Control Center v33</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -21,7 +21,7 @@
 #lockScreen .lock-msg{color:#fca5a5;min-height:1.2em;margin:0}
 body.locked>.container,body.locked>nav{visibility:hidden}
 </style>
-<link rel="stylesheet" href="./style.css?v=32.0">
+<link rel="stylesheet" href="./style.css?v=33.0">
 </head>
 <body class="locked">
 <div id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lkTitle">
@@ -37,13 +37,12 @@ body.locked>.container,body.locked>nav{visibility:hidden}
 </div></div>
 <div class="container">
 <header class="top">
-<h1><img src="./icon.svg" alt="" class="logo"><span class="ttl">PWA Control Center</span><span class="v-tag" id="appVer">v32</span></h1>
+<h1><img src="./icon.svg" alt="" class="logo"><span class="ttl">PWA Control Center</span><span class="v-tag" id="appVer">v33</span></h1>
 <button class="icon-btn" id="lockBtn" onclick="lockNow()" aria-label="Blocca la dashboard" title="Blocca">🔒</button>
 </header>
 <div id="alertBox" class="alert"></div>
 <div id="offlineBar" class="notice" style="display:none;background:#78350f;color:#fde68a"></div>
 <div id="integrityBar" class="notice" style="display:none" role="alert"></div>
-<div id="noticeBox" class="notice">v32: app più usate, scorciatoie, riepilogo esportabile, controllo di integrità, ripresa dei caricamenti e gestione dei limiti API.</div>
 <div id="mainView">
 <div class="toolbar">
 <input type="search" id="searchInput" class="search-box" placeholder="🔍 Cerca app..." aria-label="Cerca app" oninput="applyView()">
@@ -69,7 +68,8 @@ body.locked>.container,body.locked>nav{visibility:hidden}
 <h2 style="margin-top:0">🔌 Connettori</h2>
 <p class="meta">Collega la dashboard ai servizi che legge e in cui pubblica. Le credenziali restano solo su questo dispositivo e vengono inviate soltanto a GitHub.</p>
 <div class="card" style="margin-bottom:1rem">
-<div class="title-row"><span class="app-logo ph" style="background:#24292f" aria-hidden="true">🐙</span><h3 class="card-title" style="flex:1">GitHub</h3><span id="connBadge" class="badge badge-fallback">⚪ Non connesso</span></div>
+<div class="title-row"><span class="app-logo ph" style="background:#24292f" aria-hidden="true">🐙</span><h3 class="card-title" style="flex:1">GitHub</h3></div>
+<div class="conn-badge-row"><span id="connBadge" class="badge badge-fallback">⚪ Non connesso</span></div>
 <p class="meta" id="connWhen"></p><p class="meta" id="cnKind"></p>
 <input type="text" id="cnUser" placeholder="Username oppure organizzazione GitHub" aria-label="Account GitHub">
 <select id="cnType" aria-label="Tipo di account"><option value="auto">Rileva automaticamente</option><option value="user">Utente</option><option value="org">Organizzazione</option></select>
@@ -104,7 +104,8 @@ body.locked>.container,body.locked>nav{visibility:hidden}
 <div class="card" style="margin-bottom:1rem"><h3 class="card-title">🔐 Sicurezza</h3>
 <p class="meta" id="secStatus"></p>
 <p class="meta">La password cifra il token GitHub (AES-GCM, chiave derivata con PBKDF2). Preferiti, note, gruppi e cache delle app restano leggibili sul dispositivo: non sono segreti.</p>
-<div class="actions" style="border:0;padding-top:.25rem"><button onclick="lockNow()">🔒 Blocca ora</button><button class="secondary" onclick="changePassword()">🔑 Cambia password</button><button class="secondary" id="bioBtn">👆 Attiva sblocco biometrico</button></div>
+<div class="actions" style="border:0;padding-top:.25rem"><button onclick="lockNow()">🔒 Blocca ora</button><button class="secondary" onclick="changePassword()">🔑 Cambia password</button><p class="meta" id="bioDiag">Diagnostica: nessuna prova eseguita.</p>
+<button class="secondary" id="bioBtn">👆 Attiva sblocco biometrico</button></div>
 <label class="meta" for="lockSel" style="display:block;margin-top:.6rem">Blocco automatico dopo inattività o app in background:</label>
 <select id="lockSel" onchange="setLockMin(this.value)" aria-label="Minuti prima del blocco automatico"><option value="1">1 minuto</option><option value="5">5 minuti</option><option value="15">15 minuti</option><option value="30">30 minuti</option></select>
 <p class="meta" id="secMsg" aria-live="polite"></p></div>
@@ -169,8 +170,8 @@ body.locked>.container,body.locked>nav{visibility:hidden}
 <button id="navConn" onclick="showPage('conn')"><span class="ni">🔌</span><span id="navConnLbl">Connettori</span></button>
 <button id="navSet" onclick="showPage('set')"><span class="ni">⚙️</span><span>Impostazioni</span></button>
 </nav>
-<script src="./utils.js?v=32.0"></script>
-<script src="./vault.js?v=32.0"></script>
-<script src="./app.js?v=32.0"></script>
+<script src="./utils.js?v=33.0"></script>
+<script src="./vault.js?v=33.0"></script>
+<script src="./app.js?v=33.0"></script>
 </body>
 </html>

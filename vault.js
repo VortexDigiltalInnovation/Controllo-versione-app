@@ -24,6 +24,12 @@ async function vaultSave(vault,vk,payload){vault.data=await _seal(vk,_enc.encode
 async function vaultChangePassword(vault,vk,newPassword){
 const salt=_rand(16),pk=await _pwKey(newPassword,salt,vault.iter),raw=new Uint8Array(await crypto.subtle.exportKey('raw',vk));
 vault.salt=b64enc(salt);vault.wrapPw=await _seal(pk,raw);return vault;}
+async function vaultAddQuick(vault,vk){
+if(!vault||!vault.enc)return Promise.reject(new Error('Nessun archivio'));
+return crypto.subtle.importKey('raw',vk,'AES-GCM',false,['encrypt']).then(k=>crypto.subtle.encrypt({name:'AES-GCM',iv:crypto.getRandomValues(new Uint8Array(12))},k,new TextEncoder().encode(JSON.stringify({token:vault.enc.token,created:vault.enc.created})))).then(ct=>{vault.quick={mode:'quick',ct:b64enc(new Uint8Array(ct))};return vault;});}
+function vaultUnlockQuick(vault){
+if(!vault||!vault.quick)return Promise.reject(new Error('Sblocco rapido non attivo'));
+return crypto.subtle.importKey('raw',vault.vk,'AES-GCM',false,['encrypt']).then(()=>({vk:vault.vk,payload:{token:vault.enc.token}}));}
 async function vaultAddBio(vault,vk,credId,prfSalt,prfOut){
 const bk=await _importKey(prfOut.slice(0,32)),raw=new Uint8Array(await crypto.subtle.exportKey('raw',vk));
 vault.bio={credId,prfSalt,wrap:await _seal(bk,raw)};return vault;}
@@ -39,4 +45,4 @@ return{enc:true,v:1,app:'pwa-control-center',iter,salt:b64enc(salt),iv:box.iv,ct
 async function decryptBackup(password,obj){
 const key=await _pwKey(password,b64dec(obj.salt),obj.iter);
 try{return _dec.decode(await _open(key,{iv:obj.iv,ct:obj.ct}));}catch{throw new Error('Password del backup errata');}}
-if(typeof module!=='undefined')module.exports={b64enc,b64dec,vaultCreate,vaultUnlockPassword,vaultSave,vaultChangePassword,vaultAddBio,vaultUnlockBio,encryptBackup,decryptBackup};
+if(typeof module!=='undefined')module.exports={b64enc,b64dec,vaultCreate,vaultUnlockPassword,vaultSave,vaultChangePassword,vaultAddBio,vaultUnlockBio,vaultAddQuick,vaultUnlockQuick,encryptBackup,decryptBackup};
