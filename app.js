@@ -1,6 +1,6 @@
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(r=>r.update());}
-const APP_VERSION='34.0.0';
+const APP_VERSION='34.1.0';
 const $=id=>document.getElementById(id);
 $('appVer').textContent='v'+APP_VERSION.replace(/\.0$/,'');
 document.title='PWA Control Center v'+APP_VERSION;
@@ -200,7 +200,7 @@ card.innerHTML=`<div><div class="title-row"><label class="sel" title="Seleziona 
 <div class="badges" style="margin-top:.65rem"><span class="badge ${vb}">🏷️ ${esc(d.version)}</span>${changed?`<span class="badge badge-new">🆕 era ${esc(prev)}</span>`:''}<span class="badge badge-src">da ${esc(d.source)}</span><span class="badge ${d.private?'badge-priv':'badge-pub'}">${d.private?'🔒 Privata':'🌐 Pubblica'}</span>${dep}</div>
 ${probs?`<div class="badges" style="margin-top:.5rem">${probs}</div>`:''}
 <p class="meta" style="margin-top:.75rem">${esc(d.pagesMsg)}</p>${d.pagesOk&&d.liveUrl?`<p class="meta pages-url" style="margin-top:.4rem;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">🌐 <a href="${esc(d.liveUrl)}" target="_blank" rel="noopener" style="word-break:break-all;color:inherit">${esc(d.liveUrl)}</a> <button type="button" class="btn-diag" style="flex-shrink:0" aria-label="Copia indirizzo di pubblicazione" title="Copia indirizzo" onclick="copyUrl('${esc(d.liveUrl)}')">📋 Copia</button></p>`:''}<p class="meta">📅 Aggiornato: <strong>${esc(d.commitDate)}</strong></p><div class="commit-box" style="margin-top:.65rem">${esc(d.commitMsg)}</div></div>
-<div><div class="actions">${d.pagesOk?`<a href="${esc(launch)}" target="_blank" rel="noopener" class="btn-launch" onclick="trackUse('${esc(d.owner)}/${esc(d.name)}')">🚀 Avvia App</a>`:''}<a href="${esc(d.html_url)}" target="_blank" rel="noopener" class="btn-code">Codice</a><button class="btn-diag" aria-label="Aggiorna solo questa app" title="Aggiorna solo questa app" onclick="refreshOne('${esc(d.owner)}','${esc(d.name)}',this)">↻</button><button class="btn-diag" aria-label="Condividi o copia link" title="Condividi o copia link" onclick="shareApp('${esc(d.liveUrl)}','${esc(d.name)}')">🔗</button>${localStorage.getItem(`pwa_lastup_${d.owner}/${d.name}`)?`<button class="btn-diag" aria-label="Annulla ultimo caricamento ZIP" title="Annulla ultimo caricamento ZIP" onclick="undoUpload('${esc(d.owner)}','${esc(d.name)}')">↩️</button>`:''}<button class="btn-diag" aria-label="Copia la scorciatoia per la schermata Home" title="Scorciatoia: copia un link da aggiungere alla schermata Home" onclick="copyShortcut('${esc(d.owner)}','${esc(d.name)}')">📌</button><button class="btn-diag" aria-label="Carica un tuo ZIP nella repository" title="Carica un tuo ZIP nella repository" onclick="pickZip('${esc(d.owner)}','${esc(d.name)}')">⬆️ ZIP</button><button class="btn-diag" id="zip-${id}" title="Esporta repository in ZIP" onclick="exportRepo('${esc(d.owner)}','${esc(d.name)}','${esc(d.branch||'main')}',${d.private?1:0},'zip-${id}')">📦 ZIP</button><button class="btn-diag" onclick="toggleDiag(${id})">🔍</button></div>
+<div><div class="actions">${d.pagesOk?`<a href="${esc(launch)}" target="_blank" rel="noopener" class="btn-launch" onclick="trackUse('${esc(d.owner)}/${esc(d.name)}')">🚀 Avvia App</a>`:''}<a href="${esc(d.html_url)}" target="_blank" rel="noopener" class="btn-code">Codice</a><button class="btn-diag" aria-label="Aggiorna solo questa app" title="Aggiorna solo questa app" onclick="refreshOne('${esc(d.owner)}','${esc(d.name)}',this)">↻</button><button class="btn-diag" aria-label="Condividi o copia link" title="Condividi o copia link" onclick="shareApp('${esc(d.liveUrl)}','${esc(d.name)}')">🔗</button>${d.pagesOk&&d.liveUrl?`<button class="btn-diag" aria-label="Copia indirizzo di pubblicazione" title="Copia indirizzo di pubblicazione" onclick="copyUrl('${esc(d.liveUrl)}')">📋</button>`:''}${localStorage.getItem(`pwa_lastup_${d.owner}/${d.name}`)?`<button class="btn-diag" aria-label="Annulla ultimo caricamento ZIP" title="Annulla ultimo caricamento ZIP" onclick="undoUpload('${esc(d.owner)}','${esc(d.name)}')">↩️</button>`:''}<button class="btn-diag" aria-label="Copia la scorciatoia per la schermata Home" title="Scorciatoia: copia un link da aggiungere alla schermata Home" onclick="copyShortcut('${esc(d.owner)}','${esc(d.name)}')">📌</button><button class="btn-diag" aria-label="Carica un tuo ZIP nella repository" title="Carica un tuo ZIP nella repository" onclick="pickZip('${esc(d.owner)}','${esc(d.name)}')">⬆️ ZIP</button><button class="btn-diag" id="zip-${id}" title="Esporta repository in ZIP" onclick="exportRepo('${esc(d.owner)}','${esc(d.name)}','${esc(d.branch||'main')}',${d.private?1:0},'zip-${id}')">📦 ZIP</button><button class="btn-diag" onclick="toggleDiag(${id})">🔍</button></div>
 <div style="display:flex;gap:.4rem;margin-top:.5rem"><input class="ver-input" id="ver-${id}" placeholder="es. 2.25.4" value="${d.kind==='manual'?esc(d.version):''}"><button class="secondary" onclick="setManual('${esc(d.owner)}','${esc(d.name)}','ver-${id}')">Salva versione</button></div>
 <details style="margin-top:.5rem"><summary class="meta" style="cursor:pointer">⚙️ Regola versione</summary><div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem"><input id="cf-${id}" placeholder="file, es. vs/shell.js" value="${esc((d.cfg&&d.cfg.file)||'')}"><input id="cv-${id}" placeholder="variabile, es. VS_VERSION" value="${esc((d.cfg&&d.cfg.variable)||'')}"><button class="secondary" onclick="setCfg('${esc(d.owner)}','${esc(d.name)}',${id})">Salva regola</button></div></details>
 <details style="margin-top:.5rem"><summary class="meta" style="cursor:pointer">🖼️ Logo</summary><div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem"><button class="secondary" onclick="pickLogoFile('${esc(d.owner)}','${esc(d.name)}')">Scegli logo</button><button class="secondary" onclick="removeLogo('${esc(d.owner)}','${esc(d.name)}')">Usa logo automatico</button></div><p class="meta" style="margin-top:.3rem">Il logo automatico viene letto dal manifest o dall'icona dell'app.</p></details>
@@ -306,6 +306,13 @@ catch(e){if(e&&e.name!=='AbortError'){window.prompt('Copia il link:',url);}}}
 async function copyUrl(url){
 try{await navigator.clipboard.writeText(url);statsEl.textContent='Indirizzo di pubblicazione copiato';}
 catch(e){window.prompt('Copia l\'indirizzo:',url);}}
+async function copyDashboardUrl(){
+let url=location.href.split('#')[0].split('?')[0];
+if(/index\.html?$/i.test(url))url=url.replace(/index\.html?$/i,'');
+if(!url.endsWith('/'))url+='/';
+try{await navigator.clipboard.writeText(url);statsEl.textContent='Indirizzo dashboard copiato';}
+catch(e){window.prompt('Copia l\'indirizzo della dashboard:',url);}
+}
 function downloadBlob(blob,filename){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename.replace(/[\\/:*?"<>|]+/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
 async function exportSelected(){
 const items=DATA.filter(d=>SEL.has(`${d.owner}/${d.name}`));
@@ -722,8 +729,8 @@ $('lockSel').value=String(+localStorage.getItem('pwa_lock_min')||5);}
 function checkFiles(){
 const issues=[];
 if(typeof vaultCreate!=='function')issues.push('vault.js mancante');
-try{if(typeof getComputedStyle==='function'){const v=(getComputedStyle(document.documentElement).getPropertyValue('--css-v')||'').replace(/["'\s]/g,'');if(v!=='34.0')issues.push('style.css non aggiornato');}}catch{}
-$('lkFiles').textContent=issues.length?`⚠️ ${issues.join(' · ')}. Carica tutti i file della v34 e premi «Pulisci cache».`:'';
+try{if(typeof getComputedStyle==='function'){const v=(getComputedStyle(document.documentElement).getPropertyValue('--css-v')||'').replace(/["'\s]/g,'');if(v!=='34.1')issues.push('style.css non aggiornato');}}catch{}
+$('lkFiles').textContent=issues.length?`⚠️ ${issues.join(' · ')}. Carica tutti i file della v34.1 e premi «Pulisci cache».`:'';
 return issues;}
 window.addEventListener('error',e=>{if(LOCKED&&$('lkMsg'))$('lkMsg').textContent='Errore: '+(e.message||'sconosciuto');});
 window.addEventListener('unhandledrejection',e=>{if(LOCKED&&$('lkMsg'))$('lkMsg').textContent='Errore: '+((e.reason&&e.reason.message)||e.reason||'sconosciuto');});

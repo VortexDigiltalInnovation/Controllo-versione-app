@@ -96,3 +96,6 @@ Nota: nella tua dashboard puoi aprire il pulsante 🔍 per vedere i log di ogni 
 - **Biometrico fix**: lo sblocco rapido (fallback senza PRF) ora funziona correttamente: salva e recupera la chiave di vault, mostra il pulsante di sblocco e richiede la verifica biometrica del dispositivo.
 - **Indirizzo Pages**: su ogni card con Pages attivo viene mostrato l'URL di pubblicazione completo con pulsante 📋 Copia.
 - **Auto-aggiornamento post-deploy**: dopo il caricamento di uno ZIP sul branch di produzione, l'app attende il completamento del build di GitHub Pages (polling) e aggiorna automaticamente i dati della repository (versione live, stato deploy, problemi).
+
+## v34.1
+- Pulsante 📋 accanto al lucchetto 🔒 nell'intestazione: copia l'indirizzo di pubblicazione della dashboard.
