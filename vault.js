@@ -24,15 +24,27 @@ async function vaultSave(vault,vk,payload){vault.data=await _seal(vk,_enc.encode
 async function vaultChangePassword(vault,vk,newPassword){
 const salt=_rand(16),pk=await _pwKey(newPassword,salt,vault.iter),raw=new Uint8Array(await crypto.subtle.exportKey('raw',vk));
 vault.salt=b64enc(salt);vault.wrapPw=await _seal(pk,raw);return vault;}
-async function vaultAddQuick(vault,vk){
-if(!vault||!vault.enc)return Promise.reject(new Error('Nessun archivio'));
-return crypto.subtle.importKey('raw',vk,'AES-GCM',false,['encrypt']).then(k=>crypto.subtle.encrypt({name:'AES-GCM',iv:crypto.getRandomValues(new Uint8Array(12))},k,new TextEncoder().encode(JSON.stringify({token:vault.enc.token,created:vault.enc.created})))).then(ct=>{vault.quick={mode:'quick',ct:b64enc(new Uint8Array(ct))};return vault;});}
-function vaultUnlockQuick(vault){
-if(!vault||!vault.quick)return Promise.reject(new Error('Sblocco rapido non attivo'));
-return crypto.subtle.importKey('raw',vault.vk,'AES-GCM',false,['encrypt']).then(()=>({vk:vault.vk,payload:{token:vault.enc.token}}));}
+async function vaultAddQuick(vault,vk,credId){
+const bk=_rand(32);
+const raw=new Uint8Array(await crypto.subtle.exportKey('raw',vk));
+vault.bio={mode:'quick',credId:credId||'',wrap:await _seal(await _importKey(bk),raw)};
+try{localStorage.setItem('pwa_bio_bk',b64enc(bk));}catch{}
+return vault;}
+async function vaultUnlockQuick(vault){
+if(!vault||!vault.bio||vault.bio.mode!=='quick')throw new Error('Sblocco rapido non attivo');
+let bkU8;
+try{bkU8=b64dec(localStorage.getItem('pwa_bio_bk')||'');}catch{throw new Error('Chiave biometrica mancante');}
+if(!bkU8||bkU8.length<32)throw new Error('Chiave biometrica mancante');
+const bk=await _importKey(bkU8.slice(0,32));
+let raw;
+try{raw=await _open(bk,vault.bio.wrap);}catch{throw new Error('Biometria non valida');}
+const vk=await _importKey(raw);
+return{vk,payload:JSON.parse(_dec.decode(await _open(vk,vault.data)))};}
 async function vaultAddBio(vault,vk,credId,prfSalt,prfOut){
 const bk=await _importKey(prfOut.slice(0,32)),raw=new Uint8Array(await crypto.subtle.exportKey('raw',vk));
-vault.bio={credId,prfSalt,wrap:await _seal(bk,raw)};return vault;}
+vault.bio={credId,prfSalt,wrap:await _seal(bk,raw)};
+try{localStorage.removeItem('pwa_bio_bk');}catch{}
+return vault;}
 async function vaultUnlockBio(vault,prfOut){
 if(!vault.bio)throw new Error('Biometria non attiva');
 const bk=await _importKey(prfOut.slice(0,32));let raw;

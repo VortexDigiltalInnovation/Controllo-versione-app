@@ -1,2 +1,8 @@
-const V=require('./vault.js');
-(async()=>{const s=await V.vaultCreate('pw','tok');const vk=await V.vaultUnlockPassword(s,'pw');await V.vaultAddQuick(s,vk);const r=await V.vaultUnlockQuick(s);console.log(r.payload.token==='tok'?'QUICK OK':'QUICK FAIL');})().catch(e=>{console.error('ERR',e);process.exit(1)});
+const V=require('../vault.js');
+global.localStorage={store:{},setItem(k,v){this.store[k]=v},getItem(k){return this.store[k]||null},removeItem(k){delete this.store[k]}};
+(async()=>{
+const cr=await V.vaultCreate('pw',{token:'tok'});
+await V.vaultAddQuick(cr.vault,cr.vk,'test-cred');
+const r=await V.vaultUnlockQuick(cr.vault);
+console.log(r.payload.token==='tok'?'QUICK OK':'QUICK FAIL');
+})().catch(e=>{console.error('ERR',e);process.exit(1)});

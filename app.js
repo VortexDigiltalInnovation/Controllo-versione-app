@@ -1,6 +1,6 @@
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(r=>r.update());}
-const APP_VERSION='33.0.0';
+const APP_VERSION='34.0.0';
 const $=id=>document.getElementById(id);
 $('appVer').textContent='v'+APP_VERSION.replace(/\.0$/,'');
 document.title='PWA Control Center v'+APP_VERSION;
@@ -9,7 +9,7 @@ userEl.value=localStorage.getItem('pwa_gh_user')||'';
 tokenEl.value='';
 typeEl.value=localStorage.getItem('pwa_gh_type')||'auto';
 let isLoading=false,DATA=[],LAST_AT=null,STALE=false,RATE=null,PENDING_OPEN='',INTEG=null;
-const CACHE_KEY='pwa_cache_v33',SEEN_KEY='pwa_seen_v33';
+const CACHE_KEY='pwa_cache_v34',SEEN_KEY='pwa_seen_v34';
 function storeSettings(){localStorage.setItem('pwa_gh_user',userEl.value.trim());localStorage.setItem('pwa_gh_type',typeEl.value);persistToken(tokenEl.value.trim());}
 function saveAndReload(){storeSettings();showPage('apps');loadAll();}
 function wipeToken(){tokenEl.value='';persistToken('');}
@@ -101,6 +101,20 @@ try{const b=await api(`https://api.github.com/repos/${owner}/${repo}/pages/build
 logs.push(`[DEPLOY] Stato: ${b.status}`);
 return{status:b.status,at:b.updated_at||b.created_at,error:b.error&&b.error.message||null};}
 catch(e){logs.push(`[DEPLOY] ${e.message}`);return null;}}
+async function waitForPagesBuild(owner,name,progEl){
+const max=30;
+for(let i=0;i<max;i++){
+await sleep(4000);
+try{
+const b=await api(`https://api.github.com/repos/${owner}/${name}/pages/builds/latest`);
+const st=b&&b.status||'?';
+if(progEl)progEl.textContent=`Build Pages: ${st}... (${i+1}/${max})`;
+if(st==='built'){if(progEl)progEl.textContent='✅ Build Pages completato';return true;}
+if(st==='errored'){if(progEl)progEl.textContent='❌ Build Pages fallito'+(b.error&&b.error.message?': '+b.error.message:'');return false;}
+}catch(e){if(progEl)progEl.textContent=`Attesa build... (${i+1}/${max})`;}
+}
+if(progEl)progEl.textContent='⏱️ Timeout attesa build (il sito potrebbe aggiornarsi a breve)';
+return false;}
 
 async function listRepos(account,type){
 const kinds=type==='org'?['orgs']:type==='user'?['users']:['users','orgs'];
@@ -185,7 +199,7 @@ card.dataset.name=d.name.toLowerCase();card.dataset.pages=d.pagesOk?'1':'0';card
 card.innerHTML=`<div><div class="title-row"><label class="sel" title="Seleziona per esportazione"><input type="checkbox" aria-label="Seleziona ${esc(d.name)}" ${SEL.has(d.owner+'/'+d.name)?'checked':''} onchange="toggleSel('${esc(d.owner)}/${esc(d.name)}',this.checked)"></label>${logoHtml(d)}<h2 class="card-title"><a href="${esc(d.html_url)}" target="_blank" rel="noopener">${esc(d.name)} ↗</a></h2><button class="fav-btn" aria-label="Preferito" title="Preferito" onclick="toggleFav('${esc(d.owner)}','${esc(d.name)}')">${FAVS.has(d.owner+'/'+d.name)?'⭐':'☆'}</button></div>
 <div class="badges" style="margin-top:.65rem"><span class="badge ${vb}">🏷️ ${esc(d.version)}</span>${changed?`<span class="badge badge-new">🆕 era ${esc(prev)}</span>`:''}<span class="badge badge-src">da ${esc(d.source)}</span><span class="badge ${d.private?'badge-priv':'badge-pub'}">${d.private?'🔒 Privata':'🌐 Pubblica'}</span>${dep}</div>
 ${probs?`<div class="badges" style="margin-top:.5rem">${probs}</div>`:''}
-<p class="meta" style="margin-top:.75rem">${esc(d.pagesMsg)}</p><p class="meta">📅 Aggiornato: <strong>${esc(d.commitDate)}</strong></p><div class="commit-box" style="margin-top:.65rem">${esc(d.commitMsg)}</div></div>
+<p class="meta" style="margin-top:.75rem">${esc(d.pagesMsg)}</p>${d.pagesOk&&d.liveUrl?`<p class="meta pages-url" style="margin-top:.4rem;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">🌐 <a href="${esc(d.liveUrl)}" target="_blank" rel="noopener" style="word-break:break-all;color:inherit">${esc(d.liveUrl)}</a> <button type="button" class="btn-diag" style="flex-shrink:0" aria-label="Copia indirizzo di pubblicazione" title="Copia indirizzo" onclick="copyUrl('${esc(d.liveUrl)}')">📋 Copia</button></p>`:''}<p class="meta">📅 Aggiornato: <strong>${esc(d.commitDate)}</strong></p><div class="commit-box" style="margin-top:.65rem">${esc(d.commitMsg)}</div></div>
 <div><div class="actions">${d.pagesOk?`<a href="${esc(launch)}" target="_blank" rel="noopener" class="btn-launch" onclick="trackUse('${esc(d.owner)}/${esc(d.name)}')">🚀 Avvia App</a>`:''}<a href="${esc(d.html_url)}" target="_blank" rel="noopener" class="btn-code">Codice</a><button class="btn-diag" aria-label="Aggiorna solo questa app" title="Aggiorna solo questa app" onclick="refreshOne('${esc(d.owner)}','${esc(d.name)}',this)">↻</button><button class="btn-diag" aria-label="Condividi o copia link" title="Condividi o copia link" onclick="shareApp('${esc(d.liveUrl)}','${esc(d.name)}')">🔗</button>${localStorage.getItem(`pwa_lastup_${d.owner}/${d.name}`)?`<button class="btn-diag" aria-label="Annulla ultimo caricamento ZIP" title="Annulla ultimo caricamento ZIP" onclick="undoUpload('${esc(d.owner)}','${esc(d.name)}')">↩️</button>`:''}<button class="btn-diag" aria-label="Copia la scorciatoia per la schermata Home" title="Scorciatoia: copia un link da aggiungere alla schermata Home" onclick="copyShortcut('${esc(d.owner)}','${esc(d.name)}')">📌</button><button class="btn-diag" aria-label="Carica un tuo ZIP nella repository" title="Carica un tuo ZIP nella repository" onclick="pickZip('${esc(d.owner)}','${esc(d.name)}')">⬆️ ZIP</button><button class="btn-diag" id="zip-${id}" title="Esporta repository in ZIP" onclick="exportRepo('${esc(d.owner)}','${esc(d.name)}','${esc(d.branch||'main')}',${d.private?1:0},'zip-${id}')">📦 ZIP</button><button class="btn-diag" onclick="toggleDiag(${id})">🔍</button></div>
 <div style="display:flex;gap:.4rem;margin-top:.5rem"><input class="ver-input" id="ver-${id}" placeholder="es. 2.25.4" value="${d.kind==='manual'?esc(d.version):''}"><button class="secondary" onclick="setManual('${esc(d.owner)}','${esc(d.name)}','ver-${id}')">Salva versione</button></div>
 <details style="margin-top:.5rem"><summary class="meta" style="cursor:pointer">⚙️ Regola versione</summary><div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem"><input id="cf-${id}" placeholder="file, es. vs/shell.js" value="${esc((d.cfg&&d.cfg.file)||'')}"><input id="cv-${id}" placeholder="variabile, es. VS_VERSION" value="${esc((d.cfg&&d.cfg.variable)||'')}"><button class="secondary" onclick="setCfg('${esc(d.owner)}','${esc(d.name)}',${id})">Salva regola</button></div></details>
@@ -289,6 +303,9 @@ catch(e){alertEl.textContent=`Aggiornamento di ${name} non riuscito: ${friendlyE
 async function shareApp(url,name){
 try{if(navigator.share){await navigator.share({title:name,url});return;}await navigator.clipboard.writeText(url);statsEl.textContent=`Link di ${name} copiato`;}
 catch(e){if(e&&e.name!=='AbortError'){window.prompt('Copia il link:',url);}}}
+async function copyUrl(url){
+try{await navigator.clipboard.writeText(url);statsEl.textContent='Indirizzo di pubblicazione copiato';}
+catch(e){window.prompt('Copia l\'indirizzo:',url);}}
 function downloadBlob(blob,filename){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename.replace(/[\\/:*?"<>|]+/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
 async function exportSelected(){
 const items=DATA.filter(d=>SEL.has(`${d.owner}/${d.name}`));
@@ -557,14 +574,19 @@ const msg=$('upMsg').value.trim()||`Aggiornamento da ZIP: ${UP.zipName}`;
 const cm=await apiWrite(`${base}/git/commits`,'POST',{message:msg,tree:nt.sha,parents:[parent]});
 if(newBranch){await apiWrite(`${base}/git/refs`,'POST',{ref:`refs/heads/${newBranch}`,sha:cm.sha});
 logEvent('ZIP su branch',`${owner}/${name}`,`${newBranch}: ${targets.length} file`);
-statsEl.textContent=`Creato il branch «${newBranch}» in ${name}. Controlla e unisci con una Pull Request.`;}
+statsEl.textContent=`Creato il branch «${newBranch}» in ${name}. Controlla e unisci con una Pull Request.`;
+localStorage.removeItem(`pwa_upjob_${owner}/${name}`);
+prog.textContent='✅ Branch creato';
+setTimeout(()=>{closeUp();refreshOne(owner,name,{});},600);}
 else{await apiWrite(`${base}/git/refs/heads/${encodeURIComponent(branch)}`,'PATCH',{sha:cm.sha});
 localStorage.setItem(`pwa_lastup_${owner}/${name}`,JSON.stringify({prev:parent,next:cm.sha,branch,at:Date.now(),files:targets.length}));
 logEvent('ZIP caricato',`${owner}/${name}`,`${branch}: ${targets.length} file`+(wantDel?`, ${plan.deleted.length} eliminati`:''));
-statsEl.textContent=`${targets.length} file pubblicati in ${name}. GitHub Pages ricostruirà il sito tra poco.`;}
+statsEl.textContent=`${targets.length} file pubblicati in ${name}. GitHub Pages ricostruirà il sito tra poco.`;
 localStorage.removeItem(`pwa_upjob_${owner}/${name}`);
-prog.textContent='✅ Pubblicato';
-setTimeout(()=>{closeUp();refreshOne(owner,name,{});},900);
+prog.textContent='✅ Pubblicato. Attendo il build di GitHub Pages...';
+await waitForPagesBuild(owner,name,prog);
+closeUp();
+refreshOne(owner,name,{});}
 }catch(e){
 let m=friendlyError(e.message);
 if(/HTTP (403|404)/.test(e.message))m='Il token non può scrivere su questa repository: serve Contents: Read and write (fine-grained) oppure scope repo.';
@@ -653,7 +675,12 @@ if(!(r.prf&&r.prf.results&&r.prf.results.first))throw new Error('PRF_NON_SUPPORT
 return new Uint8Array(r.prf.results.first);}
 async function unlockBio(){
 try{const b=VAULT.bio;
-if(b.mode==='quick'){if(!(await bioAvailable()))throw new Error('Biometria non disponibile');await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,userVerification:'required',timeout:60000}});
+if(!b)throw new Error('Biometria non attiva');
+if(b.mode==='quick'){
+if(!(await bioAvailable()))throw new Error('Biometria non disponibile');
+const getOpts={publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,userVerification:'required',timeout:60000}};
+if(b.credId)getOpts.publicKey.allowCredentials=[{type:'public-key',id:b64dec(b.credId)}];
+await navigator.credentials.get(getOpts);
 const r=await vaultUnlockQuick(VAULT);VK=r.vk;afterUnlock(r.payload);return;}
 const out=await bioGet(b64dec(b.credId),b64dec(b.prfSalt));
 const r=await vaultUnlockBio(VAULT,out);VK=r.vk;afterUnlock(r.payload);}
@@ -669,14 +696,15 @@ const ext=cred.getClientExtensionResults();
 const prfOn=!!(ext.prf&&ext.prf.enabled);
 let out=null,diag='PRF non richiesto';
 if(prfOn){try{out=await bioGet(cred.rawId,prfSalt);diag='PRF restituito';}catch(e){out=null;diag='PRF non restituito: '+e.message;}}
-if(out){await vaultAddBio(VAULT,VK,b64enc(new Uint8Array(cred.rawId)),b64enc(prfSalt),out);saveVault();msg('✅ Sblocco biometrico attivato (PRF).');BIO_OK=true;}
-else{try{await vaultAddQuick(VAULT,VK);saveVault();msg('✅ Sblocco rapido attivato. La verifica biometrica protegge l\'apertura della dashboard; la password resta necessaria per modificare la sicurezza.');BIO_OK=true;}
+const credIdB64=b64enc(new Uint8Array(cred.rawId));
+if(out){await vaultAddBio(VAULT,VK,credIdB64,b64enc(prfSalt),out);saveVault();msg('✅ Sblocco biometrico attivato (PRF).');BIO_OK=true;}
+else{try{await vaultAddQuick(VAULT,VK,credIdB64);saveVault();msg('✅ Sblocco rapido attivato. La verifica biometrica protegge l\'apertura della dashboard; la password resta necessaria per modificare la sicurezza.');BIO_OK=true;}
 catch(e){msg('Attivazione non riuscita: '+e.message);}}
 $('bioDiag').textContent='Diagnostica: '+(prfOn?'PRF richiesto · ':'PRF non dichiarato · ')+diag;
 }catch(e){msg(`Attivazione non riuscita: ${e.name==='NotAllowedError'?'operazione annullata':e.message}`);
 $('bioDiag').textContent='Diagnostica: errore '+(e.name||'sconosciuto')+' · '+(e.message||'');}
 renderSecurity();}
-function disableBio(){if(VAULT){VAULT.bio=null;saveVault();}$('secMsg').textContent='Sblocco biometrico disattivato.';renderSecurity();}
+function disableBio(){if(VAULT){VAULT.bio=null;saveVault();}try{localStorage.removeItem('pwa_bio_bk');}catch{}$('secMsg').textContent='Sblocco biometrico disattivato.';renderSecurity();}
 async function changePassword(){
 if(LOCKED||!VK)return;
 const p1=prompt('Nuova password (minimo 8 caratteri):');if(p1===null)return;
@@ -694,8 +722,8 @@ $('lockSel').value=String(+localStorage.getItem('pwa_lock_min')||5);}
 function checkFiles(){
 const issues=[];
 if(typeof vaultCreate!=='function')issues.push('vault.js mancante');
-try{if(typeof getComputedStyle==='function'){const v=(getComputedStyle(document.documentElement).getPropertyValue('--css-v')||'').replace(/["'\s]/g,'');if(v!=='33.0')issues.push('style.css non aggiornato');}}catch{}
-$('lkFiles').textContent=issues.length?`⚠️ ${issues.join(' · ')}. Carica tutti i file della v33 e premi «Pulisci cache».`:'';
+try{if(typeof getComputedStyle==='function'){const v=(getComputedStyle(document.documentElement).getPropertyValue('--css-v')||'').replace(/["'\s]/g,'');if(v!=='34.0')issues.push('style.css non aggiornato');}}catch{}
+$('lkFiles').textContent=issues.length?`⚠️ ${issues.join(' · ')}. Carica tutti i file della v34 e premi «Pulisci cache».`:'';
 return issues;}
 window.addEventListener('error',e=>{if(LOCKED&&$('lkMsg'))$('lkMsg').textContent='Errore: '+(e.message||'sconosciuto');});
 window.addEventListener('unhandledrejection',e=>{if(LOCKED&&$('lkMsg'))$('lkMsg').textContent='Errore: '+((e.reason&&e.reason.message)||e.reason||'sconosciuto');});
